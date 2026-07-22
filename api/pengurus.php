@@ -24,6 +24,20 @@ if (!in_array($type, $validTypes)) {
     exit;
 }
 
+if ($action === 'list' || $action === 'get' || $action === 'summary') {
+    if (!Security::hasPermission($type, 'view') && !Security::hasPermission('pengurus', 'view')) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki hak akses melihat data ini']);
+        exit;
+    }
+} else if ($action === 'save' || $action === 'delete') {
+    if (!Security::hasPermission($type, 'manage') && !Security::hasPermission('pengurus', 'manage')) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki hak akses mengedit data ini']);
+        exit;
+    }
+}
+
 if ($action === 'summary') {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') { http_response_code(405); exit; }
     

@@ -38,6 +38,11 @@ if ($action === 'get') {
 }
 
 if ($action === 'save') {
+    if (!Security::hasPermission('aset', 'manage')) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki hak akses mengedit aset']);
+        exit;
+    }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         http_response_code(405); exit;
     }

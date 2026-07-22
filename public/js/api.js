@@ -34,11 +34,17 @@ const api = {
         } catch (error) {
             console.error('API Error:', error);
             
-            // Global error handler with SweetAlert2
-            if (typeof Swal !== 'undefined') {
+            // Suppress popup warning for permission/access checks
+            const isPermissionError = error.message && (
+                error.message.toLowerCase().includes('hak akses') || 
+                error.message.toLowerCase().includes('wewenang') ||
+                error.message.toLowerCase().includes('tidak memiliki')
+            );
+
+            if (!isPermissionError && typeof Swal !== 'undefined') {
                 Swal.fire({
                     icon: 'error',
-                    title: 'Oops...',
+                    title: 'Pemberitahuan',
                     text: error.message || 'Gagal terhubung ke server!'
                 });
             }

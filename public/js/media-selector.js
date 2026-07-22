@@ -7,6 +7,7 @@ window.MediaSelector = {
     modalEl: null,
     onSelectCallback: null,
     activeTab: 'upload',
+    selectedFiles: [],
 
     initModal() {
         if (document.getElementById('universalMediaModal')) return;
@@ -43,22 +44,20 @@ window.MediaSelector = {
                     <div id="tabUploadContent" class="space-y-4">
                         <div class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center bg-gray-50 hover:bg-gray-100/50 transition-colors cursor-pointer" onclick="document.getElementById('mediaFileInput').click()">
                             <svg class="w-12 h-12 mx-auto text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
-                            <p class="text-sm font-semibold text-gray-700 mb-1">Klik untuk memilih foto/gambar dari penyimpanan lokal</p>
-                            <p class="text-xs text-gray-400">Mendukung format JPG, PNG, WEBP, GIF, SVG (Maks 5MB)</p>
-                            <input type="file" id="mediaFileInput" class="hidden" accept="image/*" onchange="MediaSelector.handleFileSelect(event)">
+                            <p class="text-sm font-semibold text-gray-700 mb-1">Klik untuk memilih satu atau beberapa foto/gambar dari penyimpanan lokal</p>
+                            <p class="text-xs text-gray-400">Mendukung format JPG, PNG, WEBP, GIF, SVG (Maksimal 1 MB per gambar)</p>
+                            <input type="file" id="mediaFileInput" class="hidden" accept="image/*" multiple onchange="MediaSelector.handleFileSelect(event)">
                         </div>
 
-                        <div id="mediaUploadPreviewContainer" class="hidden space-y-4 pt-2">
-                            <div class="flex items-center gap-4 p-3 bg-gray-50 rounded-xl border border-gray-200">
-                                <img id="mediaUploadPreviewImg" src="" alt="Preview" class="w-16 h-16 object-cover rounded-lg border">
-                                <div class="flex-1 min-w-0">
-                                    <p id="mediaUploadFileName" class="text-sm font-semibold text-gray-800 truncate"></p>
-                                    <p id="mediaUploadFileSize" class="text-xs text-gray-400"></p>
-                                </div>
-                                <button type="button" onclick="MediaSelector.uploadSelectedFile()" class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm transition-colors">
-                                    Unggah & Sisipkan
+                        <div id="mediaUploadPreviewContainer" class="hidden space-y-3 pt-2">
+                            <div class="flex justify-between items-center px-1">
+                                <p id="mediaUploadCount" class="text-xs font-semibold text-gray-700"></p>
+                                <button type="button" onclick="MediaSelector.uploadSelectedFiles()" class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm transition-colors flex items-center gap-1.5">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                                    <span>Unggah & Sisipkan Semua Gambar</span>
                                 </button>
                             </div>
+                            <div id="mediaUploadPreviewGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-60 overflow-y-auto p-2 border rounded-xl bg-gray-50"></div>
                         </div>
                     </div>
 
@@ -111,63 +110,140 @@ window.MediaSelector = {
     },
 
     handleFileSelect(event) {
-        const file = event.target.files[0];
-        if (!file) return;
+        const files = Array.from(event.target.files || []);
+        if (!files.length) return;
+
+        const maxSizeBytes = 1 * 1024 * 1024; // 1 MB
+        const validFiles = [];
+        const oversizedNames = [];
+
+        files.forEach(file => {
+            if (file.size > maxSizeBytes) {
+                oversizedNames.push(file.name + ' (' + (file.size / (1024 * 1024)).toFixed(2) + ' MB)');
+            } else {
+                validFiles.push(file);
+            }
+        });
+
+        if (oversizedNames.length > 0) {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Ukuran File Melebihi Batas (Maks 1 MB)',
+                    html: `Gambar berikut melebihi batas maksimal 1 MB dan dilewati:<br><br><div class="text-left text-xs bg-red-50 text-red-700 p-3 rounded-lg border border-red-200 max-h-32 overflow-y-auto">${oversizedNames.join('<br>')}</div>`
+                });
+            } else {
+                alert('Ukuran file melebihi 1 MB: ' + oversizedNames.join(', '));
+            }
+        }
+
+        if (!validFiles.length) {
+            this.resetUploadState();
+            return;
+        }
+
+        this.selectedFiles = validFiles;
 
         const previewContainer = document.getElementById('mediaUploadPreviewContainer');
-        const previewImg = document.getElementById('mediaUploadPreviewImg');
-        const fileNameEl = document.getElementById('mediaUploadFileName');
-        const fileSizeEl = document.getElementById('mediaUploadFileSize');
+        const previewGrid = document.getElementById('mediaUploadPreviewGrid');
+        const countEl = document.getElementById('mediaUploadCount');
 
-        fileNameEl.textContent = file.name;
-        fileSizeEl.textContent = (file.size / 1024).toFixed(1) + ' KB';
+        countEl.textContent = `${validFiles.length} foto/gambar terpilih siap diunggah`;
+        previewGrid.innerHTML = '';
 
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            previewImg.src = e.target.result;
-            previewContainer.classList.remove('hidden');
-        };
-        reader.readAsDataURL(file);
+        validFiles.forEach((file, index) => {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const card = `
+                    <div class="relative bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm flex flex-col group">
+                        <div class="aspect-square bg-gray-100 overflow-hidden relative">
+                            <img src="${e.target.result}" alt="Preview ${index}" class="w-full h-full object-cover">
+                        </div>
+                        <div class="p-2 text-[11px] bg-white border-t border-gray-100 truncate text-gray-600">
+                            <div class="truncate font-semibold text-gray-800">${file.name}</div>
+                            <div class="text-gray-400">${(file.size / 1024).toFixed(1)} KB</div>
+                        </div>
+                    </div>
+                `;
+                previewGrid.insertAdjacentHTML('beforeend', card);
+            };
+            reader.readAsDataURL(file);
+        });
+
+        previewContainer.classList.remove('hidden');
     },
 
     resetUploadState() {
+        this.selectedFiles = [];
         const fileInput = document.getElementById('mediaFileInput');
         if (fileInput) fileInput.value = '';
         const previewContainer = document.getElementById('mediaUploadPreviewContainer');
         if (previewContainer) previewContainer.classList.add('hidden');
+        const previewGrid = document.getElementById('mediaUploadPreviewGrid');
+        if (previewGrid) previewGrid.innerHTML = '';
     },
 
-    async uploadSelectedFile() {
-        const fileInput = document.getElementById('mediaFileInput');
-        if (!fileInput || !fileInput.files[0]) {
+    async uploadSelectedFiles() {
+        if (!this.selectedFiles || !this.selectedFiles.length) {
             if (typeof Swal !== 'undefined') Swal.fire('Error', 'Pilih file terlebih dahulu', 'error');
             return;
         }
 
-        const formData = new FormData();
-        formData.append('file', fileInput.files[0]);
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
         try {
             if (typeof Swal !== 'undefined') Swal.showLoading();
-            const response = await fetch('/attaqwa/api/media/upload', {
-                method: 'POST',
-                body: formData,
-                headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+            let successCount = 0;
+            let lastErrorMessage = '';
+
+            for (const file of this.selectedFiles) {
+                const formData = new FormData();
+                formData.append('file', file);
+                formData.append('csrf_token', csrfToken);
+
+                try {
+                    const response = await fetch('/attaqwa/api/media/upload', {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'X-CSRF-TOKEN': csrfToken
+                        }
+                    });
+                    const res = await response.json();
+
+                    if (res.status === 'success' && res.url) {
+                        successCount++;
+                        if (this.onSelectCallback) {
+                            this.onSelectCallback(res.url);
+                        }
+                    } else {
+                        lastErrorMessage = res.message || 'Gagal mengunggah file';
+                    }
+                } catch (e) {
+                    console.error(e);
+                    lastErrorMessage = 'Gagal memproses pengunggahan di server';
                 }
-            });
-            const res = await response.json();
+            }
+
             if (typeof Swal !== 'undefined') Swal.close();
 
-            if (res.status === 'success' && res.url) {
-                if (this.onSelectCallback) this.onSelectCallback(res.url);
+            if (successCount > 0) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil',
+                        text: `${successCount} gambar berhasil diunggah dan disisipkan!`,
+                        timer: 1500,
+                        showConfirmButton: false
+                    });
+                }
                 this.closeModal();
             } else {
-                if (typeof Swal !== 'undefined') Swal.fire('Gagal', res.message || 'Gagal mengunggah file', 'error');
+                if (typeof Swal !== 'undefined') Swal.fire('Gagal', lastErrorMessage || 'Gagal mengunggah gambar', 'error');
             }
         } catch(e) {
             console.error(e);
-            if (typeof Swal !== 'undefined') Swal.fire('Error', 'Terjadi kesalahan saat mengunggah file', 'error');
+            if (typeof Swal !== 'undefined') Swal.fire('Error', 'Terjadi kesalahan saat mengunggah gambar', 'error');
         }
     },
 
@@ -278,7 +354,7 @@ window.WYSIWYG = {
         }
     },
 
-    // Create & Configure Full Quill Editor with custom Media Selector handler
+    // Create & Configure Full Quill Editor with custom Media Selector handler & Image Resizer
     createEditor(containerId, initialContent = '') {
         const quill = new Quill(containerId, {
             theme: 'snow',
@@ -293,8 +369,9 @@ window.WYSIWYG = {
             // Attach custom Image Handler opening Universal MediaSelector Modal
             toolbar.addHandler('image', function() {
                 MediaSelector.openModal(function(imageUrl) {
-                    const range = quill.getSelection(true);
+                    const range = quill.getSelection(true) || { index: quill.getLength() };
                     quill.insertEmbed(range.index, 'image', imageUrl);
+                    quill.setSelection(range.index + 1);
                 });
             });
 
@@ -315,10 +392,107 @@ window.WYSIWYG = {
             }
         }
 
+        // Setup Interactive Image Resizer & Selection Overlay inside Quill Editor
+        this.setupImageResizer(quill);
+
         if (initialContent) {
             quill.clipboard.dangerouslyPasteHTML(initialContent);
         }
 
         return quill;
+    },
+
+    setupImageResizer(quill) {
+        let activeImage = null;
+        let floatingBar = null;
+
+        const removeFloatingBar = () => {
+            if (floatingBar) {
+                floatingBar.remove();
+                floatingBar = null;
+            }
+            if (activeImage) {
+                activeImage.classList.remove('ql-image-selected');
+                activeImage = null;
+            }
+        };
+
+        const createFloatingBar = (img) => {
+            removeFloatingBar();
+            activeImage = img;
+            activeImage.classList.add('ql-image-selected');
+
+            floatingBar = document.createElement('div');
+            floatingBar.className = 'ql-image-resize-floating-bar';
+            floatingBar.innerHTML = `
+                <span class="text-[10px] text-gray-400 mr-1">Ukuran:</span>
+                <button type="button" data-size="25%">25%</button>
+                <button type="button" data-size="50%">50%</button>
+                <button type="button" data-size="75%">75%</button>
+                <button type="button" data-size="100%">100%</button>
+                <button type="button" data-size="auto">Asli</button>
+                <span class="border-r border-gray-700 h-3 mx-1"></span>
+                <button type="button" data-action="remove" class="danger">Hapus</button>
+            `;
+
+            document.body.appendChild(floatingBar);
+
+            const positionBar = () => {
+                if (!activeImage || !floatingBar) return;
+                const rect = activeImage.getBoundingClientRect();
+                const barHeight = floatingBar.offsetHeight || 32;
+                
+                let top = rect.top + window.scrollY - barHeight - 8;
+                if (top < window.scrollY + 10) {
+                    top = rect.bottom + window.scrollY + 8;
+                }
+                let left = rect.left + window.scrollX + (rect.width / 2) - (floatingBar.offsetWidth / 2);
+                if (left < 10) left = 10;
+
+                floatingBar.style.top = top + 'px';
+                floatingBar.style.left = left + 'px';
+            };
+
+            positionBar();
+            window.addEventListener('scroll', positionBar, { passive: true });
+            window.addEventListener('resize', positionBar, { passive: true });
+
+            floatingBar.addEventListener('click', (e) => {
+                const btn = e.target.closest('button');
+                if (!btn || !activeImage) return;
+
+                const size = btn.dataset.size;
+                const action = btn.dataset.action;
+
+                if (action === 'remove') {
+                    const blot = Quill.find(activeImage);
+                    if (blot) blot.deleteAt(0, 1);
+                    removeFloatingBar();
+                } else if (size) {
+                    if (size === 'auto') {
+                        activeImage.style.width = 'auto';
+                        activeImage.style.height = 'auto';
+                    } else {
+                        activeImage.style.width = size;
+                        activeImage.style.height = 'auto';
+                    }
+                    positionBar();
+                }
+            });
+        };
+
+        quill.root.addEventListener('click', (e) => {
+            if (e.target && e.target.tagName === 'IMG') {
+                createFloatingBar(e.target);
+            } else {
+                removeFloatingBar();
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (activeImage && !quill.root.contains(e.target) && (!floatingBar || !floatingBar.contains(e.target))) {
+                removeFloatingBar();
+            }
+        });
     }
 };

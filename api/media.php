@@ -2,7 +2,6 @@
 // API for Media Upload and Media Library
 $action = $_GET['action'] ?? $urlParts[2] ?? '';
 $db = Database::getInstance();
-Auth::requireAuth();
 
 $uploadDir = __DIR__ . '/../public/uploads/';
 if (!file_exists($uploadDir)) {
@@ -23,6 +22,13 @@ if ($action === 'upload') {
     }
 
     $file = $_FILES['file'];
+    $maxSize = 1 * 1024 * 1024; // 1 MB limit
+    if ($file['size'] > $maxSize) {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Ukuran file foto melebihi batas maksimal 1 MB']);
+        exit;
+    }
+
     $allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'];
     
     $finfo = finfo_open(FILEINFO_MIME_TYPE);

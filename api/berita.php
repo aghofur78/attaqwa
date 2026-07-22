@@ -111,9 +111,9 @@ if ($action === 'save') {
     $role = $_SESSION['role'] ?? '';
     $user_id = $_SESSION['user_id'] ?? 1;
 
-    if (in_array($role, ['pembina', 'pengawas'])) {
+    if (!Security::hasPermission('berita', 'manage')) {
         http_response_code(403);
-        echo json_encode(['status' => 'error', 'message' => 'Role Anda hanya memiliki akses baca (Read-Only)']);
+        echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki hak akses mengedit berita']);
         exit;
     }
 
@@ -130,6 +130,13 @@ if ($action === 'save') {
     }
     
     $penulis_id = !empty($payload['penulis_id']) ? intval($payload['penulis_id']) : $user_id;
+
+    $created_at_input = trim($payload['created_at'] ?? '');
+    if (!empty($created_at_input)) {
+        $created_at = date('Y-m-d H:i:s', strtotime($created_at_input));
+    } else {
+        $created_at = date('Y-m-d H:i:s');
+    }
 
     if ($id && in_array($role, ['bph', 'divisi', 'anggota'])) {
         $checkStmt = $db->prepare("SELECT penulis_id FROM berita WHERE id = ?");
@@ -150,12 +157,12 @@ if ($action === 'save') {
 
     try {
         if ($id) {
-            $stmt = $db->prepare("UPDATE berita SET judul = ?, konten = ?, kategori_id = ?, status = ?, penulis_id = ? WHERE id = ?");
-            $stmt->execute([$judul, $konten, $kategori_id, $status, $penulis_id, $id]);
+            $stmt = $db->prepare("UPDATE berita SET judul = ?, konten = ?, kategori_id = ?, status = ?, penulis_id = ?, created_at = ? WHERE id = ?");
+            $stmt->execute([$judul, $konten, $kategori_id, $status, $penulis_id, $created_at, $id]);
             $msg = "Berita berhasil diperbarui";
         } else {
-            $stmt = $db->prepare("INSERT INTO berita (judul, konten, kategori_id, status, penulis_id) VALUES (?, ?, ?, ?, ?)");
-            $stmt->execute([$judul, $konten, $kategori_id, $status, $penulis_id]);
+            $stmt = $db->prepare("INSERT INTO berita (judul, konten, kategori_id, status, penulis_id, created_at) VALUES (?, ?, ?, ?, ?, ?)");
+            $stmt->execute([$judul, $konten, $kategori_id, $status, $penulis_id, $created_at]);
             $msg = "Berita berhasil dipublikasikan";
         }
         
@@ -171,9 +178,9 @@ if ($action === 'delete') {
     $role = $_SESSION['role'] ?? '';
     $user_id = $_SESSION['user_id'] ?? 1;
 
-    if (in_array($role, ['pembina', 'pengawas'])) {
+    if (!Security::hasPermission('berita', 'manage')) {
         http_response_code(403);
-        echo json_encode(['status' => 'error', 'message' => 'Role Anda hanya memiliki akses baca']);
+        echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki hak akses menghapus berita']);
         exit;
     }
 

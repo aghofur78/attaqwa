@@ -122,38 +122,38 @@ function stripHtmlExcerpt($html, $length = 120) {
     <!-- 4. App Cards / Layanan Section -->
     <section id="layanan" class="py-12 -mt-16 relative z-10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
-                <!-- Card 1: Program (Mengarah ke Publikasi Terbaru / Berita Kegiatan) -->
-                <a href="#berita" class="glass bg-white p-6 rounded-2xl shadow-xl text-center transform transition-all hover:-translate-y-2 hover:shadow-2xl border border-gray-100 group">
-                    <div class="w-16 h-16 mx-auto bg-brand-100 rounded-2xl flex items-center justify-center text-brand-600 mb-4 group-hover:bg-brand-600 group-hover:text-white transition-colors">
-                        <i data-lucide="newspaper" class="w-8 h-8"></i>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Card 1: Program -->
+                <a href="/attaqwa/program_kerja" class="glass bg-white p-6 rounded-2xl shadow-xl text-center transform transition-all hover:-translate-y-2 hover:shadow-2xl border border-gray-100 group">
+                    <div class="w-14 h-14 mx-auto bg-brand-100 rounded-2xl flex items-center justify-center text-brand-600 mb-3 group-hover:bg-brand-600 group-hover:text-white transition-colors">
+                        <i data-lucide="newspaper" class="w-7 h-7"></i>
                     </div>
-                    <h3 class="font-bold text-gray-900 text-lg group-hover:text-brand-600 transition-colors">Program</h3>
-                    <p class="text-xs text-gray-500 mt-2">Publikasi berita & kegiatan terbaru</p>
+                    <h3 class="font-bold text-gray-900 text-base group-hover:text-brand-600 transition-colors">Program</h3>
+                    <p class="text-xs text-gray-500 mt-1">Program kerja & kegiatan yayasan</p>
                 </a>
-                <!-- Card 2: Keuangan -->
-                <a href="#keuangan" class="glass bg-white p-6 rounded-2xl shadow-xl text-center transform transition-all hover:-translate-y-2 hover:shadow-2xl border border-gray-100 group">
-                    <div class="w-16 h-16 mx-auto bg-emerald-100 rounded-2xl flex items-center justify-center text-emerald-600 mb-4 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
-                        <i data-lucide="wallet" class="w-8 h-8"></i>
+                <!-- Card 2: Kepanitiaan (Di sebelah kanan Card Program, warna ikon merah) -->
+                <a href="/attaqwa/kepanitiaan_publik" class="glass bg-white p-6 rounded-2xl shadow-xl text-center transform transition-all hover:-translate-y-2 hover:shadow-2xl border border-gray-100 group">
+                    <div class="w-14 h-14 mx-auto bg-rose-100 rounded-2xl flex items-center justify-center text-rose-600 mb-3 group-hover:bg-rose-600 group-hover:text-white transition-colors">
+                        <i data-lucide="users-2" class="w-7 h-7"></i>
                     </div>
-                    <h3 class="font-bold text-gray-900 text-lg group-hover:text-emerald-600 transition-colors">Keuangan</h3>
-                    <p class="text-xs text-gray-500 mt-2">Laporan posisi kas & realisasi anggaran</p>
+                    <h3 class="font-bold text-gray-900 text-base group-hover:text-rose-600 transition-colors">Kepanitiaan</h3>
+                    <p class="text-xs text-gray-500 mt-1">Laporan Terbuka Kegiatan</p>
                 </a>
-                <!-- Card 3: Laporan (Mengarah ke Section Laporan Kegiatan & Divisi) -->
+                <!-- Card 3: Laporan -->
                 <a href="#laporan-section" class="glass bg-white p-6 rounded-2xl shadow-xl text-center transform transition-all hover:-translate-y-2 hover:shadow-2xl border border-gray-100 group">
-                    <div class="w-16 h-16 mx-auto bg-amber-100 rounded-2xl flex items-center justify-center text-amber-600 mb-4 group-hover:bg-amber-600 group-hover:text-white transition-colors">
-                        <i data-lucide="file-text" class="w-8 h-8"></i>
+                    <div class="w-14 h-14 mx-auto bg-amber-100 rounded-2xl flex items-center justify-center text-amber-600 mb-3 group-hover:bg-amber-600 group-hover:text-white transition-colors">
+                        <i data-lucide="file-text" class="w-7 h-7"></i>
                     </div>
-                    <h3 class="font-bold text-gray-900 text-lg group-hover:text-amber-600 transition-colors">Laporan</h3>
-                    <p class="text-xs text-gray-500 mt-2">Laporan pertanggungjawaban divisi</p>
+                    <h3 class="font-bold text-gray-900 text-base group-hover:text-amber-600 transition-colors">Laporan</h3>
+                    <p class="text-xs text-gray-500 mt-1">LPJ divisi & pertanggungjawaban</p>
                 </a>
-                <!-- Card 4: Pengumuman (Mengarah ke Section Pengumuman Resmi) -->
+                <!-- Card 4: Pengumuman -->
                 <a href="#pengumuman-section" class="glass bg-white p-6 rounded-2xl shadow-xl text-center transform transition-all hover:-translate-y-2 hover:shadow-2xl border border-gray-100 group">
-                    <div class="w-16 h-16 mx-auto bg-blue-100 rounded-2xl flex items-center justify-center text-blue-600 mb-4 group-hover:bg-blue-600 group-hover:text-white transition-colors">
-                        <i data-lucide="bell" class="w-8 h-8"></i>
+                    <div class="w-14 h-14 mx-auto bg-blue-100 rounded-2xl flex items-center justify-center text-blue-600 mb-3 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                        <i data-lucide="bell" class="w-7 h-7"></i>
                     </div>
-                    <h3 class="font-bold text-gray-900 text-lg group-hover:text-blue-600 transition-colors">Pengumuman</h3>
-                    <p class="text-xs text-gray-500 mt-2">Edaran & informasi resmi yayasan</p>
+                    <h3 class="font-bold text-gray-900 text-base group-hover:text-blue-600 transition-colors">Pengumuman</h3>
+                    <p class="text-xs text-gray-500 mt-1">Edaran & informasi resmi</p>
                 </a>
             </div>
         </div>

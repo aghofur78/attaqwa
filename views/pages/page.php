@@ -1,6 +1,7 @@
 <?php
 $db = Database::getInstance();
 $id = intval($_GET['id'] ?? 0);
+$titleQuery = trim($_GET['title'] ?? $_GET['name'] ?? '');
 
 $pageData = null;
 if ($id > 0) {
@@ -11,6 +12,15 @@ if ($id > 0) {
                           WHERE b.id = ? AND b.status = 'publish'");
     $stmt->execute([$id]);
     $pageData = $stmt->fetch();
+} elseif ($titleQuery !== '') {
+    $cleanTitle = str_replace('-', ' ', $titleQuery);
+    $stmt = $db->prepare("SELECT b.*, k.nama_kategori, u.username as penulis 
+                          FROM berita b 
+                          LEFT JOIN kategori_berita k ON b.kategori_id = k.id 
+                          LEFT JOIN users u ON b.penulis_id = u.id 
+                          WHERE LOWER(b.judul) LIKE LOWER(?) AND b.status = 'publish'");
+    $stmt->execute(['%' . $cleanTitle . '%']);
+    $pageData = $stmt->fetch();
 }
 
 // Fetch all Halaman category pages for sidebar navigation
@@ -18,7 +28,7 @@ $allHalamanStmt = $db->query("SELECT b.id, b.judul FROM berita b JOIN kategori_b
 $allHalaman = $allHalamanStmt->fetchAll();
 
 if (!$pageData && !empty($allHalaman)) {
-    // Default to first page if invalid id
+    // Default to first page if invalid id or title
     header("Location: /attaqwa/page?id=" . $allHalaman[0]['id']);
     exit;
 }
@@ -66,11 +76,13 @@ if (!$pageData && !empty($allHalaman)) {
                                 <?php 
                                 $canEditThisPage = !empty($_SESSION['user_id']) && (
                                     $_SESSION['user_id'] == $pageData['penulis_id'] || 
-                                    in_array($_SESSION['role'] ?? '', ['super_admin', 'pembina', 'pengawas', 'bph'])
+                                    in_array(strtolower($_SESSION['role'] ?? ''), ['superadmin', 'admin', 'ketua', 'pembina', 'pengawas']) ||
+                                    Security::hasPermission('halaman', 'manage') ||
+                                    Security::hasPermission('berita', 'manage')
                                 );
                                 ?>
                                 <?php if ($canEditThisPage): ?>
-                                    <a href="/attaqwa/berita?edit_id=<?= $pageData['id'] ?>" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white hover:bg-brand-700 shadow-sm transition-all hover:shadow">
+                                    <a href="/attaqwa/halaman?edit_id=<?= $pageData['id'] ?>" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white hover:bg-brand-700 shadow-sm transition-all hover:shadow">
                                         <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
                                         <span>Edit Halaman Ini</span>
                                     </a>

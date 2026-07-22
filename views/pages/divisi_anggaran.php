@@ -214,7 +214,7 @@ file_proposal: '',
             </div>
         `
     }                    ],
-                    language: { url: '/attaqwa/public/js/i18n/id.json' },
+                      order: [[1, 'desc']],
                     drawCallback: function() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
                 });
             },

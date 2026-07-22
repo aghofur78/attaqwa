@@ -72,6 +72,11 @@ if (!isset($payload['csrf_token']) || !Security::verifyCSRFToken($payload['csrf_
 }
 
 if ($action === 'save') {
+    if (!Security::hasPermission('program', 'manage')) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki hak akses mengedit program']);
+        exit;
+    }
     $id = $payload['id'] ?? null;
     $nama_program = trim($payload['nama_program'] ?? '');
     $kategori = $payload['kategori'] ?? 'sosial'; // Legacy field, keeping for fallback

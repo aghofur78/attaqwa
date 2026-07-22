@@ -60,6 +60,12 @@ if ($action === 'list_keluar') {
 
 // Ensure POST for save/delete operations
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($action, ['save_masuk', 'save_keluar', 'delete_masuk', 'delete_keluar'])) {
+    $subKey = strpos($action, 'masuk') !== false ? 'surat_masuk' : 'surat_keluar';
+    if (!Security::hasPermission($subKey, 'manage') && !Security::hasPermission('persuratan', 'manage')) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki hak akses mengedit persuratan']);
+        exit;
+    }
     
     // For delete requests, we might receive JSON
     $contentType = isset($_SERVER["CONTENT_TYPE"]) ? trim($_SERVER["CONTENT_TYPE"]) : '';

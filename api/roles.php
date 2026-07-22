@@ -7,6 +7,12 @@ if ($action === 'list') {
         http_response_code(405); exit;
     }
     
+    if (!Security::hasPermission('roles', 'view') && !Security::hasPermission('pengaturan', 'view')) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki hak akses']);
+        exit;
+    }
+    
     $stmt = $db->query("SELECT * FROM roles ORDER BY id ASC");
     $data = $stmt->fetchAll();
 
@@ -15,6 +21,11 @@ if ($action === 'list') {
 }
 
 if ($action === 'get') {
+    if (!Security::hasPermission('roles', 'view') && !Security::hasPermission('pengaturan', 'view')) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki hak akses']);
+        exit;
+    }
     $id = $_GET['id'] ?? 0;
     $stmt = $db->prepare("SELECT * FROM roles WHERE id = ?");
     $stmt->execute([$id]);
@@ -43,7 +54,7 @@ if (!isset($payload['csrf_token']) || !Security::verifyCSRFToken($payload['csrf_
     exit;
 }
 
-if (empty($_SESSION['permissions']['pengaturan_manage'])) {
+if (!Security::hasPermission('roles', 'manage') && !Security::hasPermission('pengaturan', 'manage')) {
     http_response_code(403);
     echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki akses mengelola role']);
     exit;
@@ -54,15 +65,12 @@ if ($action === 'save') {
     $role_name = trim($payload['role_name'] ?? '');
     $description = trim($payload['description'] ?? '');
     
-    // Convert permissions payload to boolean values
+    // Convert permissions payload to boolean values dynamically
     $perms = [];
-    $keys = [
-        'dokumen', 'berita', 'program', 'aset', 
-        'keuangan', 'persuratan', 'pengurus', 'pengaturan'
-    ];
-    foreach ($keys as $k) {
-        $perms[$k . '_view'] = !empty($payload['permissions'][$k . '_view']);
-        $perms[$k . '_manage'] = !empty($payload['permissions'][$k . '_manage']);
+    if (!empty($payload['permissions']) && is_array($payload['permissions'])) {
+        foreach ($payload['permissions'] as $k => $v) {
+            $perms[$k] = !empty($v);
+        }
     }
     $permissionsJson = json_encode($perms);
 

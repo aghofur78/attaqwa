@@ -9,6 +9,12 @@ if ($action === 'list') {
     }
     
     $kategori = $_GET['kategori'] ?? 'ad_art';
+    $subKey = 'dokumen_' . $kategori;
+    if (!Security::hasPermission($subKey, 'view') && !Security::hasPermission('dokumen', 'view')) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki hak akses melihat dokumen ini']);
+        exit;
+    }
     
     $stmt = $db->prepare("SELECT * FROM dokumen_konten WHERE kategori = ? ORDER BY bab_ke ASC");
     $stmt->execute([$kategori]);
@@ -29,6 +35,12 @@ if ($action === 'get') {
     $data = $stmt->fetch(PDO::FETCH_ASSOC);
     
     if ($data) {
+        $subKey = 'dokumen_' . ($data['kategori'] ?? 'ad_art');
+        if (!Security::hasPermission($subKey, 'view') && !Security::hasPermission('dokumen', 'view')) {
+            http_response_code(403);
+            echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki hak akses']);
+            exit;
+        }
         echo json_encode(['status' => 'success', 'data' => $data]);
     } else {
         http_response_code(404);
@@ -38,6 +50,13 @@ if ($action === 'get') {
 }
 
 if ($action === 'save') {
+    $kategori = $payload['kategori'] ?? 'ad_art';
+    $subKey = 'dokumen_' . $kategori;
+    if (!Security::hasPermission($subKey, 'manage') && !Security::hasPermission('dokumen', 'manage')) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki hak akses mengedit dokumen ini']);
+        exit;
+    }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         http_response_code(405); exit;
     }

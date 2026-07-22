@@ -4,11 +4,14 @@
             <h2 class="text-2xl font-bold text-gray-900">Pengaturan Sistem</h2>
             <p class="text-gray-500 text-sm mt-1">Konfigurasi dinamis profil yayasan, administrasi, dan preferensi aplikasi.</p>
         </div>
-        <button @click="saveSettings()" class="bg-brand-600 hover:bg-brand-500 text-white px-5 py-2 rounded-lg flex items-center gap-2 shadow-sm font-medium transition-colors" :disabled="saving">
-            <i data-lucide="save" class="w-4 h-4" x-show="!saving"></i>
-            <i data-lucide="loader-2" class="w-4 h-4 animate-spin" x-show="saving" style="display:none;"></i>
-            <span x-text="saving ? 'Menyimpan...' : 'Simpan Perubahan'"></span>
-        </button>
+        <div class="flex items-center gap-2">
+            <span x-show="!canManage" class="bg-amber-100 text-amber-800 text-xs font-semibold px-3 py-1.5 rounded-lg border border-amber-200">Mode Lihat (Tanpa Izin Ubah)</span>
+            <button x-show="canManage" @click="saveSettings()" class="bg-brand-600 hover:bg-brand-500 text-white px-5 py-2 rounded-lg flex items-center gap-2 shadow-sm font-medium transition-colors" :disabled="saving">
+                <i data-lucide="save" class="w-4 h-4" x-show="!saving"></i>
+                <i data-lucide="loader-2" class="w-4 h-4 animate-spin" x-show="saving" style="display:none;"></i>
+                <span x-text="saving ? 'Menyimpan...' : 'Simpan Perubahan'"></span>
+            </button>
+        </div>
     </div>
 
     <!-- Tabs Container -->
@@ -31,6 +34,16 @@
                         class="border rounded-t-lg px-4 py-3 font-medium text-sm transition-all flex items-center gap-2">
                     <i data-lucide="wallet" class="w-4 h-4"></i> Keuangan
                 </button>
+                <button @click="activeTab = 'oauth'" 
+                        :class="activeTab === 'oauth' ? 'bg-white border-gray-200 text-brand-600 shadow-sm' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                        class="border rounded-t-lg px-4 py-3 font-medium text-sm transition-all flex items-center gap-2">
+                    <i data-lucide="key" class="w-4 h-4"></i> Google OAuth SSO
+                </button>
+                <a href="/attaqwa/statistik_akses" 
+                   class="border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/80 text-emerald-800 rounded-t-lg px-4 py-3 font-bold text-sm transition-all flex items-center gap-2 ml-auto">
+                    <i data-lucide="activity" class="w-4 h-4 text-emerald-600"></i>
+                    <span>Statistik Akses & Sesi Online</span>
+                </a>
             </nav>
         </div>
 
@@ -160,6 +173,51 @@
                     </div>
                 </div>
 
+                <!-- GOOGLE OAUTH SSO INTEGRATION -->
+                <div x-show="activeTab === 'oauth'" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 transform scale-95" class="space-y-6">
+                    <div class="bg-blue-50 border border-blue-200 p-4 rounded-xl text-blue-900 text-sm space-y-2">
+                        <div class="flex items-center gap-2 font-bold">
+                            <i data-lucide="info" class="w-5 h-5 text-blue-600"></i>
+                            <span>Petunjuk Pengaturan Google OAuth 2.0</span>
+                        </div>
+                        <p class="text-xs leading-relaxed">
+                            Google OAuth 2.0 memungkinkan jamaah dan pengurus masuk secara aman menggunakan akun Google/Gmail mereka tanpa perlu mengingat password tambahan.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-bold text-gray-800 mb-1">Google OAuth Client ID</label>
+                                <input type="text" x-model="settings.google_client_id" placeholder="1234567890-xxx.apps.googleusercontent.com" class="block w-full border border-gray-300 rounded-lg shadow-sm py-2.5 px-3 focus:ring-brand-500 focus:border-brand-500 font-mono text-xs">
+                                <p class="text-xs text-gray-400 mt-1">Client ID resmi yang didapatkan dari Google Cloud Console API & Services.</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-bold text-gray-800 mb-1">Google OAuth Client Secret (Opsional)</label>
+                                <input type="password" x-model="settings.google_client_secret" placeholder="GOCSPX-xxxxxxxxxxxxxxxx" class="block w-full border border-gray-300 rounded-lg shadow-sm py-2.5 px-3 focus:ring-brand-500 focus:border-brand-500 font-mono text-xs">
+                                <p class="text-xs text-gray-400 mt-1">Kunci rahasia backend untuk verifikasi payload token.</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-gray-50 p-5 rounded-xl border border-gray-200 space-y-3">
+                            <h5 class="font-bold text-gray-800 text-sm flex items-center gap-2">
+                                <i data-lucide="list-checks" class="w-4 h-4 text-brand-600"></i> Parameter Google Console:
+                            </h5>
+                            <ul class="text-xs text-gray-600 space-y-2 list-disc pl-4">
+                                <li>
+                                    <strong>Authorized JavaScript Origins:</strong><br>
+                                    <code class="bg-gray-200 px-1.5 py-0.5 rounded text-gray-800" x-text="window.location.origin"></code>
+                                </li>
+                                <li>
+                                    <strong>Authorized Redirect URIs:</strong><br>
+                                    <code class="bg-gray-200 px-1.5 py-0.5 rounded text-gray-800" x-text="window.location.origin + '/attaqwa/login'"></code>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
             </div>
         </div>
     </div>
@@ -196,6 +254,7 @@
 <script>
 document.addEventListener('alpine:init', () => {
     Alpine.data('settingsData', () => ({
+        canManage: <?php echo json_encode(Security::hasPermission('settings', 'manage')); ?>,
         loading: true,
         saving: false,
         activeTab: 'umum',
@@ -215,7 +274,9 @@ document.addEventListener('alpine:init', () => {
             kop_kontak: '',
             format_nomor_surat: '',
             logo_display_style: 'keduanya',
-            logo_bg_color: 'transparent'
+            logo_bg_color: 'transparent',
+            google_client_id: '',
+            google_client_secret: ''
         },
 
         logoFileName: 'Tidak ada file yang dipilih',

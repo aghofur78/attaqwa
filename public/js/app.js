@@ -25,8 +25,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Configure jQuery DataTables defaults globally for 100% full-width layout
     if (window.jQuery && $.fn && $.fn.dataTable) {
+        const idLanguage = {
+            emptyTable: "Tidak ada data yang tersedia pada tabel ini",
+            info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ entri",
+            infoEmpty: "Menampilkan 0 sampai 0 dari 0 entri",
+            infoFiltered: "(disaring dari _MAX_ entri keseluruhan)",
+            lengthMenu: "Tampilkan _MENU_ entri",
+            loadingRecords: "Sedang memuat...",
+            processing: "Sedang memproses...",
+            search: "Cari:",
+            zeroRecords: "Tidak ditemukan data yang sesuai",
+            paginate: {
+                first: "Pertama",
+                last: "Terakhir",
+                next: "Selanjutnya",
+                previous: "Sebelumnya"
+            }
+        };
+
         $.extend(true, $.fn.dataTable.defaults, {
             autoWidth: false,
+            language: idLanguage,
             initComplete: function() {
                 const api = this.api();
                 setTimeout(() => {
@@ -55,7 +74,36 @@ window.DateFormatter = {
         }
         if (isNaN(date.getTime())) return '-';
 
-        return this.fallbackHijri(date);
+        try {
+            const formatter = new Intl.DateTimeFormat('id-ID-u-ca-islamic-civil', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+            const parts = formatter.formatToParts(date);
+            let day = '', month = '', year = '';
+            for (const p of parts) {
+                if (p.type === 'day') day = p.value;
+                if (p.type === 'month') month = p.value;
+                if (p.type === 'year') year = p.value;
+            }
+            
+            const monthMap = {
+                'Muharram': 'Muharram', 'Safar': 'Safar',
+                'Rabiʻ I': 'Rabiul Awal', 'Rabi\'ul-awal': 'Rabiul Awal', 'Rabiul Awal': 'Rabiul Awal',
+                'Rabiʻ II': 'Rabiul Akhir', 'Rabi\'ul-akhir': 'Rabiul Akhir', 'Rabiul Akhir': 'Rabiul Akhir',
+                'Jumada I': 'Jumadil Awal', 'Jumadil-awal': 'Jumadil Awal', 'Jumadil Awal': 'Jumadil Awal',
+                'Jumada II': 'Jumadil Akhir', 'Jumadil-akhir': 'Jumadil Akhir', 'Jumadil Akhir': 'Jumadil Akhir',
+                'Rajab': 'Rajab', 'Shaʻban': 'Sya\'ban', 'Sya\'ban': 'Sya\'ban',
+                'Ramadan': 'Ramadhan', 'Ramadhan': 'Ramadhan', 'Shawwal': 'Syawal', 'Syawal': 'Syawal',
+                'Dhuʻl-Qiʻdah': 'Zulqa\'dah', 'Dzulqa\'dah': 'Zulqa\'dah', 'Zulqa\'dah': 'Zulqa\'dah',
+                'Dhuʻl-Hijjah': 'Zulhijjah', 'Dzulhijjah': 'Zulhijjah', 'Zulhijjah': 'Zulhijjah'
+            };
+            const stdMonth = monthMap[month] || month;
+            return `${day} ${stdMonth} ${year} H`;
+        } catch(e) {
+            return this.fallbackHijri(date);
+        }
     },
 
     fallbackHijri: function(date) {

@@ -23,6 +23,17 @@ if (!$periode_id) {
 }
 
 try {
+    // Check permission for modification actions
+    $manageActions = ['add_kategori_dana', 'edit_kategori_dana', 'delete_kategori_dana', 'add_jurnal', 'batal_jurnal', 'add_piutang', 'bayar_piutang', 'add_utang', 'bayar_utang'];
+    if (in_array($action, $manageActions)) {
+        $subKey = strpos($action, 'kategori_dana') !== false ? 'kategori_dana' : 'keuangan';
+        if (!Security::hasPermission($subKey, 'manage') && !Security::hasPermission('keuangan', 'manage')) {
+            http_response_code(403);
+            echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki hak akses mengubah data keuangan']);
+            exit;
+        }
+    }
+
     switch ($action) {
         // --- KATEGORI DANA ---
         case 'list_kategori_dana':

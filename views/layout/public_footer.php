@@ -57,7 +57,7 @@ try {
             </div>
             
             <div class="border-t border-gray-800 mt-12 pt-8 text-sm text-center flex flex-col items-center justify-center gap-3">
-                <p class="text-gray-300 text-center">&copy; <?= date('Y') ?> <?= Security::escape($GLOBALS['app_settings']['nama_yayasan'] ?? 'Yayasan At-Taqwa') ?>. Seluruh Hak Cipta Dilindungi.</p>
+                <p class="text-gray-300 text-center">&copy; <?= date('Y') ?> YAPP Official Site by abdul ghofur</p>
                 <div class="flex justify-center space-x-4">
                     <a href="#" class="text-gray-400 hover:text-white transition-colors"><i data-lucide="facebook" class="h-5 w-5"></i></a>
                     <a href="#" class="text-gray-400 hover:text-white transition-colors"><i data-lucide="twitter" class="h-5 w-5"></i></a>

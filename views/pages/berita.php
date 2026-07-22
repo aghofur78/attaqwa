@@ -87,7 +87,7 @@
                                 <input type="text" x-model="formData.judul" required class="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-500 focus:border-brand-500 sm:text-sm">
                             </div>
 
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                                 <div>
                                     <label class="block text-sm font-medium text-gray-700 mb-1">Kategori</label>
                                     <select x-model="formData.kategori_id" required class="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-500 focus:border-brand-500 sm:text-sm bg-white">
@@ -105,6 +105,10 @@
                                             <option :value="usr.id" x-text="usr.username + (usr.role ? ' (' + usr.role + ')' : '')"></option>
                                         </template>
                                     </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Tgl Publikasi</label>
+                                    <input type="date" x-model="formData.created_at" required class="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-500 focus:border-brand-500 sm:text-sm bg-white">
                                 </div>
                                 <div x-show="'<?= $_SESSION['role'] ?? '' ?>' !== 'anggota'">
                                     <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
@@ -168,7 +172,8 @@ document.addEventListener('alpine:init', () => {
             konten: '',
             kategori_id: 1,
             penulis_id: <?= $_SESSION['user_id'] ?? 1 ?>,
-            status: 'publish'
+            status: 'publish',
+            created_at: new Date().toISOString().split('T')[0]
         },
 
         async initData() {
@@ -291,9 +296,7 @@ document.addEventListener('alpine:init', () => {
                 initComplete: () => {
                     this.loading = false;
                 },
-                language: {
-                    url: '/attaqwa/public/js/i18n/id.json'
-                }
+                order: [[5, 'desc']]
             });
         },
 
@@ -314,13 +317,15 @@ document.addEventListener('alpine:init', () => {
         },
 
         resetForm() {
+            const today = new Date().toISOString().split('T')[0];
             this.formData = { 
                 id: null, 
                 judul: '', 
                 konten: '', 
                 kategori_id: this.kategoriList.length > 0 ? this.kategoriList[0].id : 1, 
                 penulis_id: this.currentUserId,
-                status: 'publish' 
+                status: 'publish',
+                created_at: today
             };
         },
 
@@ -333,6 +338,11 @@ document.addEventListener('alpine:init', () => {
                     this.formData = res.data;
                     if (!this.formData.penulis_id) {
                         this.formData.penulis_id = this.currentUserId;
+                    }
+                    if (this.formData.created_at) {
+                        this.formData.created_at = this.formData.created_at.substring(0, 10);
+                    } else {
+                        this.formData.created_at = new Date().toISOString().split('T')[0];
                     }
                     this.isEdit = true;
                     this.isModalOpen = true;

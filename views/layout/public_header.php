@@ -10,13 +10,45 @@ try {
 if (!function_exists('getKemenagDateString')) {
     function getKemenagDateString($time = null) {
         $time = $time ?: time();
-        $d = intval(date('j', $time));
-        $m = intval(date('n', $time));
-        $y = intval(date('Y', $time));
+        $dt = new DateTime();
+        $dt->setTimestamp($time);
 
         $masehiMonths = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        $d = intval($dt->format('j'));
+        $m = intval($dt->format('n'));
+        $y = intval($dt->format('Y'));
         $masehiStr = "$d " . ($masehiMonths[$m] ?? '') . " $y";
 
+        // Try IntlDateFormatter with islamic-civil calendar (Bimas Islam standard)
+        if (class_exists('IntlDateFormatter')) {
+            try {
+                $fmt = new IntlDateFormatter("id_ID@calendar=islamic-civil", IntlDateFormatter::FULL, IntlDateFormatter::NONE, 'Asia/Jakarta', IntlDateFormatter::TRADITIONAL);
+                if ($fmt) {
+                    $hijriStr = $fmt->format($dt);
+                    if (preg_match('/(\d+)\s+([^\d]+)\s+(\d+)/u', $hijriStr, $matches)) {
+                        $hDay = $matches[1];
+                        $hMonthRaw = trim($matches[2]);
+                        $hYear = $matches[3];
+
+                        $monthMap = [
+                            'Muharram' => 'Muharram', 'Safar' => 'Safar',
+                            'Rabiʻ I' => 'Rabiul Awal', 'Rabi\'ul-awal' => 'Rabiul Awal', 'Rabiul Awal' => 'Rabiul Awal',
+                            'Rabiʻ II' => 'Rabiul Akhir', 'Rabi\'ul-akhir' => 'Rabiul Akhir', 'Rabiul Akhir' => 'Rabiul Akhir',
+                            'Jumada I' => 'Jumadil Awal', 'Jumadil-awal' => 'Jumadil Awal', 'Jumadil Awal' => 'Jumadil Awal',
+                            'Jumada II' => 'Jumadil Akhir', 'Jumadil-akhir' => 'Jumadil Akhir', 'Jumadil Akhir' => 'Jumadil Akhir',
+                            'Rajab' => 'Rajab', 'Shaʻban' => 'Sya\'ban', 'Sya\'ban' => 'Sya\'ban',
+                            'Ramadan' => 'Ramadhan', 'Ramadhan' => 'Ramadhan', 'Shawwal' => 'Syawal', 'Syawal' => 'Syawal',
+                            'Dhuʻl-Qiʻdah' => 'Zulqa\'dah', 'Dzulqa\'dah' => 'Zulqa\'dah', 'Zulqa\'dah' => 'Zulqa\'dah',
+                            'Dhuʻl-Hijjah' => 'Zulhijjah', 'Dzulhijjah' => 'Zulhijjah', 'Zulhijjah' => 'Zulhijjah'
+                        ];
+                        $hMonth = $monthMap[$hMonthRaw] ?? $hMonthRaw;
+                        return "$hDay $hMonth $hYear H / $masehiStr";
+                    }
+                }
+            } catch (Exception $e) {}
+        }
+
+        // Fallback Dirjen Bimas Islam Civil Hijri algorithm
         $julian = intval((1461 * ($y + 4800 + intval(($m - 14) / 12))) / 4) +
                   intval((367 * ($m - 2 - 12 * (intval(($m - 14) / 12)))) / 12) -
                   intval((3 * (intval(($y + 4900 + intval(($m - 14) / 12)) / 100))) / 4) +
@@ -94,7 +126,7 @@ $todayDateStr = getKemenagDateString();
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
     <link rel="stylesheet" href="/attaqwa/public/css/style.css?v=<?= time() ?>">
     <style>
-        body { font-family: 'Outfit', sans-serif; }
+        body { font-family: 'Outfit', sans-serif; font-size: 15px; }
     </style>
     
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
@@ -119,12 +151,16 @@ $todayDateStr = getKemenagDateString();
                 <?php if (isset($_SESSION['user_id'])): ?>
                     <a href="/attaqwa/dashboard" class="hover:text-white transition-colors font-medium flex items-center gap-1">
                         <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
-                        <span>Dashboard Admin</span>
+                        <span>Dashboard System</span>
                     </a>
                 <?php else: ?>
+                    <a href="/attaqwa/register" class="hover:text-white transition-colors font-medium flex items-center gap-1">
+                        <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                        <span>Daftar Jamaah</span>
+                    </a>
                     <a href="/attaqwa/login" class="hover:text-white transition-colors font-medium flex items-center gap-1">
                         <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
-                        <span>Admin Login</span>
+                        <span>Login</span>
                     </a>
                 <?php endif; ?>
             </div>
@@ -155,12 +191,12 @@ $todayDateStr = getKemenagDateString();
                     <?php endif; ?>
                 </a>
                 
-                <!-- 2. Desktop Menu Navbar (Dari Kategori Berita "Halaman") -->
+                <!-- 2. Desktop Menu Navbar (Program, Kepanitiaan, & Data Jamaah) -->
                 <div class="hidden md:flex space-x-6 items-center">
                     <a href="/attaqwa/home" class="text-gray-700 hover:text-brand-600 font-medium transition-colors">Beranda</a>
-                    <?php foreach($publicNavPages as $navItem): ?>
-                        <a href="/attaqwa/page?id=<?= $navItem['id'] ?>" class="text-gray-700 hover:text-brand-600 font-medium transition-colors"><?= Security::escape($navItem['judul']) ?></a>
-                    <?php endforeach; ?>
+                    <a href="/attaqwa/program_kerja" class="text-gray-700 hover:text-brand-600 font-medium transition-colors">Program</a>
+                    <a href="/attaqwa/kepanitiaan_publik" class="text-emerald-700 hover:text-emerald-800 font-bold transition-colors">Kepanitiaan</a>
+                    <a href="/attaqwa/jamaah" class="text-gray-700 hover:text-brand-600 font-medium transition-colors">Data Jamaah</a>
                 </div>
 
                 <!-- Mobile Menu Button -->
@@ -170,11 +206,13 @@ $todayDateStr = getKemenagDateString();
                     </button>
 
                     <!-- Mobile Dropdown -->
-                    <div x-show="mobileMenuOpen" @click.away="mobileMenuOpen = false" x-transition class="absolute top-16 right-0 left-0 bg-white border-b border-gray-200 shadow-lg p-4 space-y-3">
+                    <div x-show="mobileMenuOpen" @click.away="mobileMenuOpen = false" x-transition class="absolute top-16 right-0 left-0 bg-white border-b border-gray-200 shadow-lg p-4 space-y-3 z-50">
                         <a href="/attaqwa/home" class="block text-gray-700 hover:text-brand-600 font-medium py-1">Beranda</a>
-                        <?php foreach($publicNavPages as $navItem): ?>
-                            <a href="/attaqwa/page?id=<?= $navItem['id'] ?>" class="block text-gray-700 hover:text-brand-600 font-medium py-1"><?= Security::escape($navItem['judul']) ?></a>
-                        <?php endforeach; ?>
+                        <a href="/attaqwa/program_kerja" class="block text-gray-700 hover:text-brand-600 font-medium py-1">Program</a>
+                        <a href="/attaqwa/kepanitiaan_publik" class="block text-emerald-700 hover:text-emerald-800 font-extrabold py-1 flex items-center gap-2">
+                            <i data-lucide="users-2" class="w-4 h-4 text-emerald-600"></i> Kepanitiaan
+                        </a>
+                        <a href="/attaqwa/jamaah" class="block text-gray-700 hover:text-brand-600 font-medium py-1">Data Jamaah</a>
                         <div class="pt-2 border-t border-gray-100">
                             <?php if (isset($_SESSION['user_id'])): ?>
                                 <a href="/attaqwa/dashboard" class="block text-center px-4 py-2 text-sm font-medium rounded-lg text-white bg-brand-600 shadow-sm">

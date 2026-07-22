@@ -1,3 +1,82 @@
+<?php
+if (!function_exists('getKemenagDateString')) {
+    function getKemenagDateString($time = null) {
+        $time = $time ?: time();
+        $dt = new DateTime();
+        $dt->setTimestamp($time);
+
+        $masehiMonths = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        $d = intval($dt->format('j'));
+        $m = intval($dt->format('n'));
+        $y = intval($dt->format('Y'));
+        $masehiStr = "$d " . ($masehiMonths[$m] ?? '') . " $y";
+
+        // Try IntlDateFormatter with islamic-civil calendar (Bimas Islam standard)
+        if (class_exists('IntlDateFormatter')) {
+            try {
+                $fmt = new IntlDateFormatter("id_ID@calendar=islamic-civil", IntlDateFormatter::FULL, IntlDateFormatter::NONE, 'Asia/Jakarta', IntlDateFormatter::TRADITIONAL);
+                if ($fmt) {
+                    $hijriStr = $fmt->format($dt);
+                    if (preg_match('/(\d+)\s+([^\d]+)\s+(\d+)/u', $hijriStr, $matches)) {
+                        $hDay = $matches[1];
+                        $hMonthRaw = trim($matches[2]);
+                        $hYear = $matches[3];
+
+                        $monthMap = [
+                            'Muharram' => 'Muharram', 'Safar' => 'Safar',
+                            'Rabiʻ I' => 'Rabiul Awal', 'Rabi\'ul-awal' => 'Rabiul Awal', 'Rabiul Awal' => 'Rabiul Awal',
+                            'Rabiʻ II' => 'Rabiul Akhir', 'Rabi\'ul-akhir' => 'Rabiul Akhir', 'Rabiul Akhir' => 'Rabiul Akhir',
+                            'Jumada I' => 'Jumadil Awal', 'Jumadil-awal' => 'Jumadil Awal', 'Jumadil Awal' => 'Jumadil Awal',
+                            'Jumada II' => 'Jumadil Akhir', 'Jumadil-akhir' => 'Jumadil Akhir', 'Jumadil Akhir' => 'Jumadil Akhir',
+                            'Rajab' => 'Rajab', 'Shaʻban' => 'Sya\'ban', 'Sya\'ban' => 'Sya\'ban',
+                            'Ramadan' => 'Ramadhan', 'Ramadhan' => 'Ramadhan', 'Shawwal' => 'Syawal', 'Syawal' => 'Syawal',
+                            'Dhuʻl-Qiʻdah' => 'Zulqa\'dah', 'Dzulqa\'dah' => 'Zulqa\'dah', 'Zulqa\'dah' => 'Zulqa\'dah',
+                            'Dhuʻl-Hijjah' => 'Zulhijjah', 'Dzulhijjah' => 'Zulhijjah', 'Zulhijjah' => 'Zulhijjah'
+                        ];
+                        $hMonth = $monthMap[$hMonthRaw] ?? $hMonthRaw;
+                        return "$hDay $hMonth $hYear H / $masehiStr";
+                    }
+                }
+            } catch (Exception $e) {}
+        }
+
+        // Fallback Dirjen Bimas Islam Civil Hijri algorithm
+        $julian = intval((1461 * ($y + 4800 + intval(($m - 14) / 12))) / 4) +
+                  intval((367 * ($m - 2 - 12 * (intval(($m - 14) / 12)))) / 12) -
+                  intval((3 * (intval(($y + 4900 + intval(($m - 14) / 12)) / 100))) / 4) +
+                  $d - 32075;
+
+        $daysPassed = $julian - 1948440;
+        $hYear = intval((30 * $daysPassed + 10646) / 10631);
+        $daysInYear = $daysPassed - intval((10631 * $hYear - 10646) / 30);
+        
+        $hMonth = intval(floor(($daysInYear + 0.5) / 29.530588)) + 1;
+        if ($hMonth > 12) $hMonth = 12;
+        if ($hMonth < 1) $hMonth = 1;
+        
+        $daysInMonths = intval(floor(($hMonth - 1) * 29.530588));
+        $hDay = intval($daysInYear - $daysInMonths) + 1;
+
+        if ($hDay <= 0) {
+            $hMonth -= 1;
+            if ($hMonth < 1) {
+                $hMonth = 12;
+                $hYear -= 1;
+            }
+            $hDay = 29;
+        }
+
+        $hijriMonths = [
+            1 => 'Muharram', 'Safar', 'Rabiul Awal', 'Rabiul Akhir', 
+            'Jumadil Awal', 'Jumadil Akhir', 'Rajab', 'Sya\'ban', 
+            'Ramadhan', 'Syawal', 'Zulqa\'dah', 'Zulhijjah'
+        ];
+        
+        $monthName = $hijriMonths[$hMonth] ?? 'Muharram';
+        return "$hDay $monthName $hYear H / $masehiStr";
+    }
+}
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -46,7 +125,7 @@
     <!-- Custom CSS -->
     <link rel="stylesheet" href="/attaqwa/public/css/style.css?v=<?= time() ?>">
     <style>
-        body { font-family: 'Outfit', sans-serif; }
+        body { font-family: 'Outfit', sans-serif; font-size: 15px; }
         @media print {
             @page {
                 size: landscape;
@@ -134,7 +213,7 @@
                     <?php endif; ?>
                     
                     <?php if(in_array($displayStyle, ['keduanya', 'nama_saja'])): ?>
-                    <h1 class="text-base font-bold tracking-wider leading-tight line-clamp-2" title="<?= Security::escape($GLOBALS['app_settings']['nama_yayasan'] ?? 'YAYASAN') ?>">
+                    <h1 class="text-xs font-extrabold tracking-wider leading-snug uppercase text-brand-100 line-clamp-2" title="<?= Security::escape($GLOBALS['app_settings']['nama_yayasan'] ?? 'YAYASAN') ?>">
                         <?= Security::escape($GLOBALS['app_settings']['nama_yayasan'] ?? 'YAYASAN') ?>
                     </h1>
                     <?php endif; ?>
@@ -156,20 +235,35 @@
             elseif (strpos($currentPath, '/pembina') !== false || strpos($currentPath, '/pengawas') !== false || strpos($currentPath, '/bph') !== false || strpos($currentPath, '/divisi') !== false || strpos($currentPath, '/pengurus') !== false) $menuGroup = 'pengurus';
             elseif (strpos($currentPath, '/settings') !== false || strpos($currentPath, '/periode') !== false || strpos($currentPath, '/users') !== false || strpos($currentPath, '/roles') !== false) $menuGroup = 'pengaturan';
             ?>
+            <?php
+            $perms = $_SESSION['permissions'] ?? [];
+            $canViewMenu = function($key) use ($perms) {
+                return Security::hasPermission($key, 'view');
+            };
+            ?>
             <nav class="mt-6 px-4 space-y-2 flex-1 overflow-y-auto pb-6" x-data="{ activeMenu: '<?= $menuGroup ?>' }">
-                <div class="px-4 mb-2">
-                    <a href="/attaqwa/home" target="_blank" class="text-xs font-bold italic underline text-brand-200 hover:text-white transition-colors inline-flex items-center gap-1">
-                        <i data-lucide="external-link" class="w-3 h-3"></i>
-                        <span>Lihat Tampilan Home</span>
-                    </a>
-                </div>
 
+                <?php if($canViewMenu('dashboard')): ?>
                 <a href="/attaqwa/dashboard" class="flex items-center gap-3 px-4 py-2 rounded-lg <?= $currentPath === '/attaqwa/dashboard' || $currentPath === '/attaqwa/' ? 'bg-brand-600 text-white' : 'text-gray-300 hover:bg-brand-800 hover:text-white' ?> transition-colors">
                     <i data-lucide="layout-dashboard"></i>
                     <span>Dashboard</span>
                 </a>
+                <?php endif; ?>
 
-                <?php if(!empty($_SESSION['permissions']['dokumen_view'])): ?>
+                <!-- Kepanitiaan (Jika Memiliki Hak Akses) / Profil Pengguna (Khusus Anggota / Jamaah) -->
+                <?php if($canViewMenu('kepanitiaan')): ?>
+                <a href="/attaqwa/kepanitiaan" class="flex items-center gap-3 px-4 py-2 rounded-lg <?= strpos($currentPath, '/kepanitiaan') !== false ? 'bg-emerald-600 text-white font-bold' : 'text-emerald-300 hover:bg-brand-800 hover:text-white' ?> transition-colors">
+                    <i data-lucide="users-2" class="w-5 h-5 text-emerald-400"></i>
+                    <span>Kepanitiaan</span>
+                </a>
+                <?php else: ?>
+                <a href="/attaqwa/users?edit_self=1" class="flex items-center gap-3 px-4 py-2 rounded-lg <?= strpos($currentPath, '/users') !== false ? 'bg-brand-600 text-white font-bold' : 'text-gray-300 hover:bg-brand-800 hover:text-white' ?> transition-colors">
+                    <i data-lucide="user-cog" class="w-5 h-5 text-brand-300"></i>
+                    <span>Profil Pengguna</span>
+                </a>
+                <?php endif; ?>
+
+                <?php if($canViewMenu('dokumen') || $canViewMenu('dokumen_ad_art') || $canViewMenu('dokumen_buku_besar') || $canViewMenu('dokumen_sop')): ?>
                 <!-- Dokumen Yayasan -->
                 <div class="pt-2">
                     <button @click="activeMenu = activeMenu === 'dokumen' ? '' : 'dokumen'" class="w-full flex items-center justify-between px-4 py-2 text-xs font-semibold text-brand-300 uppercase tracking-wider hover:bg-brand-800 rounded-lg transition-colors focus:outline-none">
@@ -177,132 +271,168 @@
                         <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform" :class="{'rotate-180': activeMenu === 'dokumen'}"></i>
                     </button>
                     <div x-show="activeMenu === 'dokumen'" x-collapse.duration.200ms class="space-y-1 mt-1 pl-2">
+                        <?php if($canViewMenu('dokumen') || $canViewMenu('dokumen_ad_art')): ?>
                         <a href="/attaqwa/dokumen_ad_art" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/dokumen_ad_art') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="book" class="w-4 h-4"></i>
                             <span class="text-sm">AD/ART</span>
                         </a>
+                        <?php endif; ?>
+                        <?php if($canViewMenu('dokumen') || $canViewMenu('dokumen_buku_besar')): ?>
                         <a href="/attaqwa/dokumen_buku_besar" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/dokumen_buku_besar') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="book-open" class="w-4 h-4"></i>
                             <span class="text-sm">Buku Besar</span>
                         </a>
+                        <?php endif; ?>
+                        <?php if($canViewMenu('dokumen') || $canViewMenu('dokumen_sop')): ?>
                         <a href="/attaqwa/dokumen_sop" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/dokumen_sop') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="file-check-2" class="w-4 h-4"></i>
                             <span class="text-sm">Standar Operational Procedure (SOP)</span>
                         </a>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <?php endif; ?>
 
                 <!-- Manajemen Berita -->
-                <?php if(!empty($_SESSION['permissions']['berita_view'])): ?>
+                <?php if($canViewMenu('berita') || $canViewMenu('kategori_berita')): ?>
                 <div class="pt-2">
                     <button @click="activeMenu = activeMenu === 'artikel' ? '' : 'artikel'" class="w-full flex items-center justify-between px-4 py-2 text-xs font-semibold text-brand-300 uppercase tracking-wider hover:bg-brand-800 rounded-lg transition-colors focus:outline-none">
                         <span>Berita</span>
                         <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform" :class="{'rotate-180': activeMenu === 'artikel'}"></i>
                     </button>
                     <div x-show="activeMenu === 'artikel'" x-collapse.duration.200ms class="space-y-1 mt-1 pl-2">
+                        <?php if($canViewMenu('berita')): ?>
                         <a href="/attaqwa/berita" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/berita') !== false && strpos($currentPath, '/kategori_berita') === false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="newspaper" class="w-4 h-4"></i>
                             <span class="text-sm">Daftar Berita</span>
                         </a>
+                        <?php endif; ?>
+                        <?php if($canViewMenu('halaman')): ?>
+                        <a href="/attaqwa/halaman" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/halaman') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
+                            <i data-lucide="file-text" class="w-4 h-4"></i>
+                            <span class="text-sm">Halaman</span>
+                        </a>
+                        <?php endif; ?>
+                        <?php if($canViewMenu('berita') || $canViewMenu('kategori_berita')): ?>
                         <a href="/attaqwa/kategori_berita" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/kategori_berita') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="tags" class="w-4 h-4"></i>
                             <span class="text-sm">Kategori Berita</span>
                         </a>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <?php endif; ?>
 
                 <!-- Manajemen Program -->
-                <?php if(!empty($_SESSION['permissions']['program_view'])): ?>
+                <?php if($canViewMenu('program') || $canViewMenu('kategori_program')): ?>
                 <div class="pt-2">
                     <button @click="activeMenu = activeMenu === 'program' ? '' : 'program'" class="w-full flex items-center justify-between px-4 py-2 text-xs font-semibold text-brand-300 uppercase tracking-wider hover:bg-brand-800 rounded-lg transition-colors focus:outline-none">
                         <span>Program</span>
                         <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform" :class="{'rotate-180': activeMenu === 'program'}"></i>
                     </button>
                     <div x-show="activeMenu === 'program'" x-collapse.duration.200ms class="space-y-1 mt-1 pl-2">
+                        <?php if($canViewMenu('program')): ?>
                         <a href="/attaqwa/program" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/program') !== false && strpos($currentPath, '/kategori_program') === false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="calendar-check" class="w-4 h-4"></i>
                             <span class="text-sm">Daftar Program</span>
                         </a>
+                        <?php endif; ?>
+                        <?php if($canViewMenu('program') || $canViewMenu('kategori_program')): ?>
                         <a href="/attaqwa/kategori_program" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/kategori_program') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="tag" class="w-4 h-4"></i>
                             <span class="text-sm">Kategori Program</span>
                         </a>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <?php endif; ?>
 
                 <!-- Manajemen Aset dan Inventaris -->
-                <?php if(!empty($_SESSION['permissions']['aset_view'])): ?>
+                <?php if($canViewMenu('aset') || $canViewMenu('kategori_aset')): ?>
                 <div class="pt-2">
                     <button @click="activeMenu = activeMenu === 'aset' ? '' : 'aset'" class="w-full flex items-center justify-between px-4 py-2 text-xs font-semibold text-brand-300 uppercase tracking-wider hover:bg-brand-800 rounded-lg transition-colors focus:outline-none">
                         <span>Aset & Inventaris</span>
                         <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform" :class="{'rotate-180': activeMenu === 'aset'}"></i>
                     </button>
                     <div x-show="activeMenu === 'aset'" x-collapse.duration.200ms class="space-y-1 mt-1 pl-2">
+                        <?php if($canViewMenu('aset')): ?>
                         <a href="/attaqwa/aset" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/aset') !== false && strpos($currentPath, '/kategori_aset') === false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="boxes" class="w-4 h-4"></i>
                             <span class="text-sm">Daftar Aset</span>
                         </a>
+                        <?php endif; ?>
+                        <?php if($canViewMenu('aset') || $canViewMenu('kategori_aset')): ?>
                         <a href="/attaqwa/kategori_aset" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/kategori_aset') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="tag" class="w-4 h-4"></i>
                             <span class="text-sm">Kategori Aset</span>
                         </a>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <?php endif; ?>
 
                 <!-- Manajemen Keuangan -->
-                <?php if(!empty($_SESSION['permissions']['keuangan_view'])): ?>
+                <?php if($canViewMenu('keuangan') || $canViewMenu('kategori_dana') || $canViewMenu('laporan')): ?>
                 <div class="pt-2">
                     <button @click="activeMenu = activeMenu === 'keuangan' ? '' : 'keuangan'" class="w-full flex items-center justify-between px-4 py-2 text-xs font-semibold text-brand-300 uppercase tracking-wider hover:bg-brand-800 rounded-lg transition-colors focus:outline-none">
                         <span>Keuangan</span>
                         <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform" :class="{'rotate-180': activeMenu === 'keuangan'}"></i>
                     </button>
                     <div x-show="activeMenu === 'keuangan'" x-collapse.duration.200ms class="space-y-1 mt-1 pl-2">
+                        <?php if($canViewMenu('keuangan') || $canViewMenu('kategori_dana')): ?>
                         <a href="/attaqwa/kategori_dana" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/kategori_dana') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="tags" class="w-4 h-4"></i>
                             <span class="text-sm">Kategori Dana</span>
                         </a>
+                        <?php endif; ?>
+                        <?php if($canViewMenu('keuangan')): ?>
                         <a href="/attaqwa/keuangan" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/keuangan') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="wallet" class="w-4 h-4"></i>
                             <span class="text-sm">Kas & Utang Piutang</span>
                         </a>
+                        <?php endif; ?>
+                        <?php if($canViewMenu('keuangan') || $canViewMenu('laporan')): ?>
                         <a href="/attaqwa/laporan" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/laporan') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="pie-chart" class="w-4 h-4"></i>
                             <span class="text-sm">Laporan</span>
                         </a>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <?php endif; ?>
 
                 <!-- Manajemen Persuratan -->
-                <?php if(!empty($_SESSION['permissions']['persuratan_view'])): ?>
+                <?php if($canViewMenu('persuratan') || $canViewMenu('surat_masuk') || $canViewMenu('surat_keluar') || $canViewMenu('pembuatan_surat')): ?>
                 <div class="pt-2">
                     <button @click="activeMenu = activeMenu === 'persuratan' ? '' : 'persuratan'" class="w-full flex items-center justify-between px-4 py-2 text-xs font-semibold text-brand-300 uppercase tracking-wider hover:bg-brand-800 rounded-lg transition-colors focus:outline-none">
                         <span>Persuratan</span>
                         <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform" :class="{'rotate-180': activeMenu === 'persuratan'}"></i>
                     </button>
                     <div x-show="activeMenu === 'persuratan'" x-collapse.duration.200ms class="space-y-1 mt-1 pl-2">
+                        <?php if($canViewMenu('persuratan') || $canViewMenu('surat_masuk')): ?>
                         <a href="/attaqwa/surat_masuk" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/surat_masuk') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="inbox" class="w-4 h-4"></i>
                             <span class="text-sm">Surat Masuk</span>
                         </a>
+                        <?php endif; ?>
+                        <?php if($canViewMenu('persuratan') || $canViewMenu('surat_keluar')): ?>
                         <a href="/attaqwa/surat_keluar" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/surat_keluar') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="send" class="w-4 h-4"></i>
                             <span class="text-sm">Surat Keluar</span>
                         </a>
+                        <?php endif; ?>
+                        <?php if($canViewMenu('persuratan') || $canViewMenu('pembuatan_surat')): ?>
                         <a href="/attaqwa/pembuatan_surat" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/pembuatan_surat') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="file-signature" class="w-4 h-4"></i>
                             <span class="text-sm">Pembuatan Surat</span>
                         </a>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <?php endif; ?>
                 
                 <!-- Pengurus -->
-                <?php if(!empty($_SESSION['permissions']['pengurus_view'])): ?>
+                <?php if($canViewMenu('pengurus') || $canViewMenu('pembina') || $canViewMenu('pengawas') || $canViewMenu('pembina_agenda') || $canViewMenu('pembina_rapat') || $canViewMenu('pengawas_konsultasi') || $canViewMenu('pengawas_catatan') || $canViewMenu('bph_rapat') || $canViewMenu('bph_anggaran') || $canViewMenu('divisi_anggaran') || $canViewMenu('divisi_laporan')): ?>
                 <div class="pt-2">
                     <button @click="activeMenu = activeMenu === 'pengurus' ? '' : 'pengurus'" class="w-full flex items-center justify-between px-4 py-2 text-xs font-semibold text-brand-300 uppercase tracking-wider hover:bg-brand-800 rounded-lg transition-colors focus:outline-none">
                         <span>Pengurus</span>
@@ -310,53 +440,77 @@
                     </button>
                     <div x-show="activeMenu === 'pengurus'" x-collapse.duration.200ms class="space-y-1 mt-1 pl-2">
                         <!-- Dewan Pembina -->
+                        <?php if($canViewMenu('pengurus') || $canViewMenu('pembina') || $canViewMenu('pembina_agenda') || $canViewMenu('pembina_rapat')): ?>
                         <div class="px-4 py-1 text-[10px] font-bold text-brand-400 uppercase tracking-widest mt-2">Dewan Pembina</div>
+                        <?php if($canViewMenu('pengurus') || $canViewMenu('pembina') || $canViewMenu('pembina_agenda')): ?>
                         <a href="/attaqwa/pembina_agenda" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/pembina_agenda') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="file-text" class="w-4 h-4"></i>
                             <span class="text-sm">Agenda & Catatan</span>
                         </a>
+                        <?php endif; ?>
+                        <?php if($canViewMenu('pengurus') || $canViewMenu('pembina') || $canViewMenu('pembina_rapat')): ?>
                         <a href="/attaqwa/pembina_rapat" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/pembina_rapat') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="users" class="w-4 h-4"></i>
                             <span class="text-sm">Riwayat Rapat</span>
                         </a>
+                        <?php endif; ?>
+                        <?php endif; ?>
 
                         <!-- Dewan Pengawas -->
+                        <?php if($canViewMenu('pengurus') || $canViewMenu('pengawas') || $canViewMenu('pengawas_konsultasi') || $canViewMenu('pengawas_catatan')): ?>
                         <div class="px-4 py-1 text-[10px] font-bold text-brand-400 uppercase tracking-widest mt-2">Dewan Pengawas</div>
+                        <?php if($canViewMenu('pengurus') || $canViewMenu('pengawas') || $canViewMenu('pengawas_konsultasi')): ?>
                         <a href="/attaqwa/pengawas_konsultasi" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/pengawas_konsultasi') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="message-circle" class="w-4 h-4"></i>
                             <span class="text-sm">Konsultasi & Masukan</span>
                         </a>
+                        <?php endif; ?>
+                        <?php if($canViewMenu('pengurus') || $canViewMenu('pengawas') || $canViewMenu('pengawas_catatan')): ?>
                         <a href="/attaqwa/pengawas_catatan" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/pengawas_catatan') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="clipboard-check" class="w-4 h-4"></i>
                             <span class="text-sm">Catatan Pengawasan</span>
                         </a>
+                        <?php endif; ?>
+                        <?php endif; ?>
 
                         <!-- BPH Inti -->
+                        <?php if($canViewMenu('pengurus') || $canViewMenu('bph_rapat') || $canViewMenu('bph_anggaran')): ?>
                         <div class="px-4 py-1 text-[10px] font-bold text-brand-400 uppercase tracking-widest mt-2">BPH Inti</div>
+                        <?php if($canViewMenu('pengurus') || $canViewMenu('bph_rapat')): ?>
                         <a href="/attaqwa/bph_rapat" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/bph_rapat') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="calendar" class="w-4 h-4"></i>
                             <span class="text-sm">Manajemen Rapat</span>
                         </a>
+                        <?php endif; ?>
+                        <?php if($canViewMenu('pengurus') || $canViewMenu('bph_anggaran')): ?>
                         <a href="/attaqwa/bph_anggaran" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/bph_anggaran') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
                             <span class="text-sm">Pengajuan Anggaran</span>
                         </a>
+                        <?php endif; ?>
+                        <?php endif; ?>
 
                         <!-- Divisi -->
+                        <?php if($canViewMenu('pengurus') || $canViewMenu('divisi_anggaran') || $canViewMenu('divisi_laporan')): ?>
                         <div class="px-4 py-1 text-[10px] font-bold text-brand-400 uppercase tracking-widest mt-2">Divisi</div>
+                        <?php if($canViewMenu('pengurus') || $canViewMenu('divisi_anggaran')): ?>
                         <a href="/attaqwa/divisi_anggaran" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/divisi_anggaran') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="coins" class="w-4 h-4"></i>
                             <span class="text-sm">Pengajuan Anggaran</span>
                         </a>
+                        <?php endif; ?>
+                        <?php if($canViewMenu('pengurus') || $canViewMenu('divisi_laporan')): ?>
                         <a href="/attaqwa/divisi_laporan" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/divisi_laporan') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
                             <span class="text-sm">Laporan Program</span>
                         </a>
+                        <?php endif; ?>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <?php endif; ?>
 
-                <?php if(!empty($_SESSION['permissions']['pengaturan_view'])): ?>
+                <?php if($canViewMenu('pengaturan') || $canViewMenu('settings') || $canViewMenu('periode') || $canViewMenu('users') || $canViewMenu('roles')): ?>
                 <!-- Pengaturan Sistem -->
                 <div class="pt-2">
                     <button @click="activeMenu = activeMenu === 'pengaturan' ? '' : 'pengaturan'" class="w-full flex items-center justify-between px-4 py-2 text-xs font-semibold text-brand-300 uppercase tracking-wider hover:bg-brand-800 rounded-lg transition-colors focus:outline-none">
@@ -364,22 +518,36 @@
                         <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform" :class="{'rotate-180': activeMenu === 'pengaturan'}"></i>
                     </button>
                     <div x-show="activeMenu === 'pengaturan'" x-collapse.duration.200ms class="space-y-1 mt-1 pl-2">
+                        <?php if($canViewMenu('pengaturan') || $canViewMenu('settings')): ?>
                         <a href="/attaqwa/settings" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/settings') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="settings" class="w-4 h-4"></i>
                             <span class="text-sm">Pengaturan Umum</span>
                         </a>
+                        <?php endif; ?>
+                        <?php if($canViewMenu('pengaturan') || $canViewMenu('periode')): ?>
                         <a href="/attaqwa/periode" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/periode') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="clock" class="w-4 h-4"></i>
                             <span class="text-sm">Periode Kepengurusan</span>
                         </a>
+                        <?php endif; ?>
+                        <?php if($canViewMenu('pengaturan') || $canViewMenu('users')): ?>
                         <a href="/attaqwa/users" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/users') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="users" class="w-4 h-4"></i>
                             <span class="text-sm">Manajemen Pengguna</span>
                         </a>
+                        <?php endif; ?>
+                        <?php if($canViewMenu('pengaturan') || $canViewMenu('roles')): ?>
                         <a href="/attaqwa/roles" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/roles') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
                             <i data-lucide="shield" class="w-4 h-4"></i>
                             <span class="text-sm">Manajemen Role</span>
                         </a>
+                        <?php endif; ?>
+                        <?php if($canViewMenu('pengaturan') || $canViewMenu('statistik_akses')): ?>
+                        <a href="/attaqwa/statistik_akses" class="flex items-center gap-3 px-4 py-2 rounded-lg text-gray-300 hover:bg-brand-600 hover:text-white transition-colors <?= strpos($currentPath, '/statistik_akses') !== false ? 'bg-brand-700/50 text-white' : '' ?>">
+                            <i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i>
+                            <span class="text-sm font-semibold">Statistik Akses & Sesi</span>
+                        </a>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <?php endif; ?>
@@ -396,6 +564,10 @@
                         <i data-lucide="menu"></i>
                     </button>
                     <h2 class="text-xl font-semibold text-gray-800" id="pageTitle">Dashboard</h2>
+                    <a href="/attaqwa/home" target="_blank" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 border border-brand-200 px-2.5 py-1 rounded-full transition-colors">
+                        <i data-lucide="external-link" class="w-3 h-3"></i>
+                        <span>Tampilan Home</span>
+                    </a>
                 </div>
                 
                 <div class="flex items-center gap-4">
@@ -477,15 +649,19 @@
                     </div>
                     <div class="relative" x-data="{ profileOpen: false }">
                         <button @click="profileOpen = !profileOpen" @click.away="profileOpen = false" class="focus:outline-none flex items-center gap-2">
-                            <div class="w-10 h-10 rounded-full bg-brand-100 border-2 border-brand-500 flex items-center justify-center text-brand-600 font-bold uppercase transition-transform hover:scale-105">
+                            <div class="w-10 h-10 rounded-full bg-brand-100 border-2 border-brand-500 flex items-center justify-center text-brand-600 font-bold uppercase transition-transform hover:scale-105" title="Profil Pengguna">
                                 <?= substr($_SESSION['username'] ?? 'A', 0, 1) ?>
                             </div>
                         </button>
-                        <div x-show="profileOpen" style="display: none;" x-transition class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-100 py-2 z-50">
-                            <div class="px-4 py-2 border-b border-gray-50 mb-2">
-                                <p class="text-sm font-semibold text-gray-800 truncate"><?= htmlspecialchars($_SESSION['username'] ?? 'User') ?></p>
-                                <p class="text-xs text-gray-500 capitalize"><?= htmlspecialchars($_SESSION['role'] ?? 'Role') ?></p>
+                        <div x-show="profileOpen" style="display: none;" x-transition class="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50">
+                            <div class="px-4 py-2 border-b border-gray-100 mb-1">
+                                <p class="text-sm font-bold text-gray-800 truncate"><?= htmlspecialchars($_SESSION['username'] ?? 'User') ?></p>
+                                <p class="text-xs text-brand-700 font-semibold capitalize"><?= htmlspecialchars($_SESSION['role'] ?? 'Role') ?></p>
                             </div>
+                            <a href="/attaqwa/users?edit_self=1" class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-brand-50 hover:text-brand-700 flex items-center gap-2 transition-colors border-b border-gray-50">
+                                <i data-lucide="user-cog" class="w-4 h-4 text-brand-600"></i>
+                                <span class="font-medium">Edit Profil Pengguna</span>
+                            </a>
                             <button onclick="logoutApp()" class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors">
                                 <i data-lucide="log-out" class="w-4 h-4"></i>
                                 <span>Keluar (Logout)</span>
@@ -564,6 +740,43 @@
                     }
                 }, 150); // slight delay to allow AlpineJS x-collapse to finish expanding
             });
+
+            // Client-side Session Inactivity Monitoring (2 Minutes / 120s for Non-Superadmin)
+            <?php if (isset($_SESSION['user_id']) && strtolower($_SESSION['role'] ?? '') !== 'superadmin'): ?>
+            (function() {
+                const INACTIVITY_TIME = 120 * 1000; // 2 menit (120.000 ms)
+                let inactivityTimer = null;
+                let isLoggedOut = false;
+
+                function resetInactivityTimer() {
+                    if (isLoggedOut) return;
+                    clearTimeout(inactivityTimer);
+                    inactivityTimer = setTimeout(() => {
+                        isLoggedOut = true;
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                icon: 'warning',
+                                title: 'Sesi Login Berakhir',
+                                text: 'Sesi Anda telah berakhir secara otomatis karena 2 menit tanpa aktivitas.',
+                                confirmButtonText: 'OK, Login Kembali',
+                                allowOutsideClick: false,
+                                confirmButtonColor: '#059669'
+                            }).then(() => {
+                                window.location.href = '/attaqwa/login?expired=1';
+                            });
+                        } else {
+                            alert('Sesi Anda telah berakhir secara otomatis karena 2 menit tanpa aktivitas.');
+                            window.location.href = '/attaqwa/login?expired=1';
+                        }
+                    }, INACTIVITY_TIME);
+                }
+
+                const activityEvents = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'];
+                activityEvents.forEach(evt => window.addEventListener(evt, resetInactivityTimer, { passive: true }));
+                
+                resetInactivityTimer();
+            })();
+            <?php endif; ?>
             </script>
 
             <!-- Main Content Area (Scrollable) -->

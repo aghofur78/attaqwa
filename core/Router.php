@@ -56,7 +56,7 @@ class Router {
         if ($controller === 'api') {
             $apiModule = $urlParts[1] ?? '';
             
-            $validApis = ['auth', 'program', 'berita', 'kategori_berita', 'periode', 'settings', 'persuratan', 'set_filter', 'dashboard', 'organ', 'notifications', 'kategori_aset', 'aset', 'kategori_program', 'dokumen', 'users', 'roles', 'keuangan', 'laporan', 'kategori_dana', 'pengurus'];
+            $validApis = ['auth', 'program', 'berita', 'kategori_berita', 'periode', 'settings', 'persuratan', 'set_filter', 'dashboard', 'organ', 'notifications', 'kategori_aset', 'aset', 'kategori_program', 'dokumen', 'users', 'roles', 'keuangan', 'laporan', 'kategori_dana', 'pengurus', 'media', 'kepanitiaan', 'user_sessions'];
             
             if (in_array($apiModule, $validApis)) {
                 require_once "api/{$apiModule}.php";
@@ -71,9 +71,12 @@ class Router {
             'dashboard' => 'dashboard.php',
             'login' => 'login.php',
             'page' => 'page.php',
+            'halaman' => 'halaman.php',
+            'jamaah' => 'jamaah.php',
             'berita' => 'berita.php',
             'kategori_berita' => 'kategori_berita.php',
             'program' => 'program.php',
+            'program_kerja' => 'program_kerja.php',
             'periode' => 'periode.php',
             'surat_masuk' => 'surat_masuk.php',
             'surat_keluar' => 'surat_keluar.php',
@@ -95,103 +98,107 @@ class Router {
             'bph_rapat' => 'bph_rapat.php',
             'bph_anggaran' => 'bph_anggaran.php',
             'divisi_anggaran' => 'divisi_anggaran.php',
-            'divisi_laporan' => 'divisi_laporan.php'
+            'divisi_laporan' => 'divisi_laporan.php',
+            'kepanitiaan' => 'kepanitiaan.php',
+            'kepanitiaan_publik' => 'kepanitiaan_publik.php',
+            'statistik_akses' => 'statistik_akses.php'
         ];
 
         // Public Routes
-        $public_routes = ['home', 'login', 'page'];
+        $public_routes = ['home', 'login', 'register', 'page', 'jamaah', 'program_kerja', 'kepanitiaan_publik'];
         
         // Private Routes
-        $private_routes = ['dashboard', 'program', 'berita', 'kategori_berita', 'pembina', 'pengurus', 'pengawas', 'settings', 'periode', 'surat_masuk', 'surat_keluar', 'pembuatan_surat', 'aset', 'kategori_aset', 'kategori_program', 'dokumen_ad_art', 'dokumen_buku_besar', 'dokumen_sop', 'users', 'roles', 'keuangan', 'laporan', 'kategori_dana', 'pembina_agenda', 'pembina_rapat', 'pengawas_konsultasi', 'pengawas_catatan', 'bph_rapat', 'bph_anggaran', 'divisi_anggaran', 'divisi_laporan'];
+        $private_routes = ['dashboard', 'halaman', 'berita', 'kategori_berita', 'pembina', 'pengurus', 'pengawas', 'settings', 'periode', 'surat_masuk', 'surat_keluar', 'pembuatan_surat', 'aset', 'kategori_aset', 'program', 'kategori_program', 'dokumen_ad_art', 'dokumen_buku_besar', 'dokumen_sop', 'users', 'roles', 'keuangan', 'laporan', 'kategori_dana', 'pembina_agenda', 'pembina_rapat', 'pengawas_konsultasi', 'pengawas_catatan', 'bph_rapat', 'bph_anggaran', 'divisi_anggaran', 'divisi_laporan', 'statistik_akses', 'kepanitiaan'];
         
-        // Check Authentication
+        // Check Authentication & Session Inactivity Timeout
         $isLoggedIn = isset($_SESSION['user_id']);
-        $userRole = $_SESSION['role'] ?? '';
+        $userRole = strtolower($_SESSION['role'] ?? '');
+
+        // 2-minute (120 seconds) inactivity limit for everyone EXCEPT superadmin
+        if ($isLoggedIn) {
+            $inactivityTimeout = 120; // 2 menit dalam detik
+            $currentTime = time();
+
+            if ($userRole !== 'superadmin') {
+                if (isset($_SESSION['last_activity']) && ($currentTime - $_SESSION['last_activity']) > $inactivityTimeout) {
+                    // Sesi telah berakhir karena 2 menit tanpa aktivitas
+                    session_unset();
+                    session_destroy();
+                    session_start();
+
+                    if ($controller === 'api') {
+                        http_response_code(401);
+                        echo json_encode([
+                            'status' => 'error',
+                            'message' => 'Sesi login Anda telah berakhir (2 menit tanpa aktivitas)',
+                            'session_expired' => true
+                        ]);
+                        exit;
+                    }
+
+                    header("Location: /attaqwa/login?expired=1");
+                    exit;
+                }
+            }
+            // Perbarui timestamp aktivitas terakhir
+            $_SESSION['last_activity'] = time();
+        }
 
         if (in_array($controller, $private_routes) && !$isLoggedIn) {
             header("Location: /attaqwa/login");
             exit;
         }
 
-        if ($isLoggedIn && empty($_SESSION['permissions'])) {
-            $db = Database::getInstance();
+        if ($isLoggedIn) {
             if ($userRole === 'superadmin') {
-                $keys = ['dokumen', 'berita', 'program', 'aset', 'keuangan', 'persuratan', 'pengurus', 'pengaturan'];
-                foreach ($keys as $k) {
+                $allKeys = [
+                    'dashboard', 'pengurus', 'pembina', 'pengawas', 'pembina_agenda', 'pembina_rapat', 
+                    'pengawas_konsultasi', 'pengawas_catatan', 'bph_rapat', 'bph_anggaran', 'divisi_anggaran', 'divisi_laporan',
+                    'dokumen', 'dokumen_ad_art', 'dokumen_buku_besar', 'dokumen_sop',
+                    'berita', 'halaman', 'kategori_berita', 'program', 'kategori_program',
+                    'aset', 'kategori_aset', 'keuangan', 'kategori_dana', 'laporan',
+                    'persuratan', 'surat_masuk', 'surat_keluar', 'pembuatan_surat',
+                    'pengaturan', 'users', 'roles', 'periode', 'settings', 'kepanitiaan'
+                ];
+                foreach ($allKeys as $k) {
                     $_SESSION['permissions'][$k . '_view'] = true;
                     $_SESSION['permissions'][$k . '_manage'] = true;
                 }
             } else {
-                $stmtRole = $db->prepare("SELECT permissions FROM roles WHERE role_name = ?");
+                $db = Database::getInstance();
+                $stmtRole = $db->prepare("SELECT permissions FROM roles WHERE LOWER(role_name) = LOWER(?)");
                 $stmtRole->execute([$userRole]);
                 $roleData = $stmtRole->fetch();
                 if ($roleData && !empty($roleData['permissions'])) {
                     $_SESSION['permissions'] = json_decode($roleData['permissions'], true);
+                } else {
+                    $_SESSION['permissions'] = [];
                 }
             }
         }
 
-        $perms = $_SESSION['permissions'] ?? [];
-        $hasView = function($menuKey) use ($perms) {
-            return !empty($perms[$menuKey . '_view']);
-        };
-        
-        $menuMap = [
-            'dokumen_ad_art' => 'dokumen',
-            'dokumen_buku_besar' => 'dokumen',
-            'dokumen_sop' => 'dokumen',
-            'berita' => 'berita',
-            'kategori_berita' => 'berita',
-            'program' => 'program',
-            'kategori_program' => 'program',
-            'aset' => 'aset',
-            'kategori_aset' => 'aset',
-            'keuangan' => 'keuangan',
-            'laporan' => 'keuangan',
-            'kategori_dana' => 'keuangan',
-            'surat_masuk' => 'persuratan',
-            'surat_keluar' => 'persuratan',
-            'pembuatan_surat' => 'persuratan',
-            'pembina' => 'pengurus',
-            'pengurus' => 'pengurus',
-            'pengawas' => 'pengurus',
-            'settings' => 'pengaturan',
-            'periode' => 'pengaturan',
-            'users' => 'pengaturan',
-            'roles' => 'pengaturan',
-            'pembina_agenda' => 'pengurus',
-            'pembina_rapat' => 'pengurus',
-            'pengawas_konsultasi' => 'pengurus',
-            'pengawas_catatan' => 'pengurus',
-            'bph_rapat' => 'pengurus',
-            'bph_anggaran' => 'pengurus',
-            'divisi_anggaran' => 'pengurus',
-            'divisi_laporan' => 'pengurus'
-        ];
-
-        if (in_array($controller, $private_routes) && $controller !== 'dashboard') {
-            $menuKey = $menuMap[$controller] ?? null;
-            if ($menuKey && !$hasView($menuKey)) {
-                http_response_code(403);
-                echo "<h1 style='text-align:center; margin-top:50px;'>403 Forbidden</h1><p style='text-align:center;'>Anda tidak memiliki akses ke halaman ini.</p>";
+        // Allow all logged-in users (including Jamaah & Anggota) to access users controller to edit their own profile
+        if (in_array($controller, $private_routes) && $controller !== 'dashboard' && $controller !== 'users') {
+            if (!Security::hasPermission($controller, 'view')) {
+                header("Location: /attaqwa/users?edit_self=1");
                 exit;
             }
         }
 
-        if ($controller === 'login' && $isLoggedIn) {
+        if (($controller === 'login' || $controller === 'register') && $isLoggedIn) {
             header("Location: /attaqwa/dashboard");
             exit;
         }
 
-        // Generate Captcha for Login
-        if ($controller === 'login' && empty($_SESSION['captcha_answer'])) {
+        // Generate Captcha for Login & Registration
+        if (($controller === 'login' || $controller === 'register') && empty($_SESSION['captcha_answer'])) {
             $num1 = rand(1, 9);
             $num2 = rand(1, 9);
             $_SESSION['captcha_question'] = "Berapa $num1 + $num2 ?";
             $_SESSION['captcha_answer'] = $num1 + $num2;
         }
 
-        $validPages = ['dashboard', 'program', 'keuangan', 'berita', 'kategori_berita', 'users', 'roles', 'settings', 'periode', 'pembina', 'pengurus', 'pengawas', 'aset', 'kategori_aset', 'laporan', 'kategori_dana'];
+        $validPages = ['dashboard', 'program', 'program_kerja', 'keuangan', 'berita', 'kategori_berita', 'users', 'roles', 'settings', 'periode', 'pembina', 'pengurus', 'pengawas', 'aset', 'kategori_aset', 'laporan', 'kategori_dana', 'kepanitiaan', 'kepanitiaan_publik'];
         
         if (in_array($controller, $validPages)) {
             $viewFile = "views/pages/{$controller}.php";
@@ -224,8 +231,9 @@ class Router {
         $apiFile = !empty($urlParts[1]) ? $urlParts[1] : '';
         $action = !empty($urlParts[2]) ? $urlParts[2] : '';
 
-        // Authentication for API (except auth endpoints)
-        if ($apiFile !== 'auth' && empty($_SESSION['user_id']) && $action !== 'public_stats' && $action !== 'public_news') {
+        // Authentication for API (except auth endpoints & public endpoints)
+        $isPublicGet = ($apiFile === 'kepanitiaan' && $_SERVER['REQUEST_METHOD'] === 'GET');
+        if ($apiFile !== 'auth' && empty($_SESSION['user_id']) && $action !== 'public_stats' && $action !== 'public_news' && !$isPublicGet) {
             http_response_code(401);
             echo json_encode(['status' => 'error', 'message' => 'Unauthorized']);
             return;

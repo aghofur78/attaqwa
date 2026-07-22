@@ -1,7 +1,7 @@
             </main>
             
             <footer class="bg-white p-4 text-center text-sm text-gray-500 border-t">
-                &copy; <?= date('Y') ?> Yayasan Attaqwa Palem Pertiwi. All rights reserved.
+                &copy; <?= date('Y') ?> YAPP Official Site by abdul ghofur
             </footer>
         </div>
     </div>

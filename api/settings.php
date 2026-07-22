@@ -3,11 +3,10 @@
 $action = $_GET['action'] ?? $urlParts[2] ?? '';
 $db = Database::getInstance();
 
-// Only admin/superadmin can access settings API
-$role = $_SESSION['role'] ?? '';
-if (!in_array($role, ['admin', 'superadmin'])) {
+// Check view permission for GET actions and manage permission for POST/modification actions
+if (!Security::hasPermission('settings', 'view')) {
     http_response_code(403);
-    echo json_encode(['status' => 'error', 'message' => 'Forbidden']);
+    echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki hak akses melihat pengaturan']);
     exit;
 }
 
@@ -55,6 +54,11 @@ if ($action === 'list_logos') {
 }
 
 if ($action === 'save') {
+    if (!Security::hasPermission('settings', 'manage')) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki hak akses mengubah pengaturan']);
+        exit;
+    }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         http_response_code(405);
         exit;

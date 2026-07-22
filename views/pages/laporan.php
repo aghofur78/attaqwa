@@ -268,6 +268,24 @@
                     </div>
                 </div>
 
+                <!-- Signature Lembar Laporan (Mengetahui Ketua Yayasan & Bendahara) -->
+                <div class="mt-12 pt-6 border-t border-gray-200 flex justify-between items-end text-sm">
+                    <div class="text-center w-64">
+                        <p class="font-medium text-gray-700 mb-1">Mengetahui,</p>
+                        <p class="font-bold text-gray-900 mb-20">Ketua Yayasan</p>
+                        <p class="font-bold text-gray-900 underline">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</p>
+                        <p class="text-xs text-gray-600 mt-1 font-semibold">Ketua Yayasan Attaqwa</p>
+                    </div>
+
+                    <div class="text-center w-64">
+                        <p class="text-xs text-gray-600 mb-1" x-text="'Gresik, ' + new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'})"></p>
+                        <p class="font-medium text-gray-700 mb-1">Yang Membuat Laporan,</p>
+                        <p class="font-bold text-gray-900 mb-20">Bendahara Yayasan</p>
+                        <p class="font-bold text-gray-900 underline">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</p>
+                        <p class="text-xs text-gray-600 mt-1 font-semibold">Bendahara Yayasan Attaqwa</p>
+                    </div>
+                </div>
+
                 <!-- HALAMAN 2: AKTIVITAS -->
                 <div style="page-break-before: always;" class="mt-16 pt-8 print:mt-0 print:pt-0">
                     
@@ -327,6 +345,23 @@
                             </tbody>
                         </table>
                     </div>
+
+                <!-- Signature Lembar Laporan (Mengetahui Ketua Yayasan & Bendahara) -->
+                <div class="mt-12 pt-6 border-t border-gray-200 flex justify-between items-end text-sm">
+                    <div class="text-center w-64">
+                        <p class="font-medium text-gray-700 mb-1">Mengetahui,</p>
+                        <p class="font-bold text-gray-900 mb-20">Ketua Yayasan</p>
+                        <p class="font-bold text-gray-900 underline">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</p>
+                        <p class="text-xs text-gray-600 mt-1 font-semibold">Ketua Yayasan Attaqwa</p>
+                    </div>
+
+                    <div class="text-center w-64">
+                        <p class="text-xs text-gray-600 mb-1" x-text="'Gresik, ' + new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'})"></p>
+                        <p class="font-medium text-gray-700 mb-1">Yang Membuat Laporan,</p>
+                        <p class="font-bold text-gray-900 mb-20">Bendahara Yayasan</p>
+                        <p class="font-bold text-gray-900 underline">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</p>
+                        <p class="text-xs text-gray-600 mt-1 font-semibold">Bendahara Yayasan Attaqwa</p>
+                    </div>
                 </div>
 
                 <!-- HALAMAN 3: PERUBAHAN ASET NETO -->
@@ -371,6 +406,23 @@
                             </tbody>
                         </table>
                     </div>
+
+                <!-- Signature Lembar Laporan (Mengetahui Ketua Yayasan & Bendahara) -->
+                <div class="mt-12 pt-6 border-t border-gray-200 flex justify-between items-end text-sm">
+                    <div class="text-center w-64">
+                        <p class="font-medium text-gray-700 mb-1">Mengetahui,</p>
+                        <p class="font-bold text-gray-900 mb-20">Ketua Yayasan</p>
+                        <p class="font-bold text-gray-900 underline">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</p>
+                        <p class="text-xs text-gray-600 mt-1 font-semibold">Ketua Yayasan Attaqwa</p>
+                    </div>
+
+                    <div class="text-center w-64">
+                        <p class="text-xs text-gray-600 mb-1" x-text="'Gresik, ' + new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'})"></p>
+                        <p class="font-medium text-gray-700 mb-1">Yang Membuat Laporan,</p>
+                        <p class="font-bold text-gray-900 mb-20">Bendahara Yayasan</p>
+                        <p class="font-bold text-gray-900 underline">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</p>
+                        <p class="text-xs text-gray-600 mt-1 font-semibold">Bendahara Yayasan Attaqwa</p>
+                    </div>
                 </div>
 
                 <!-- HALAMAN 4: ARUS KAS -->
@@ -411,6 +463,23 @@
                             </tbody>
                         </table>
                     </div>
+
+                <!-- Signature Lembar Laporan (Mengetahui Ketua Yayasan & Bendahara) -->
+                <div class="mt-12 pt-6 border-t border-gray-200 flex justify-between items-end text-sm">
+                    <div class="text-center w-64">
+                        <p class="font-medium text-gray-700 mb-1">Mengetahui,</p>
+                        <p class="font-bold text-gray-900 mb-20">Ketua Yayasan</p>
+                        <p class="font-bold text-gray-900 underline">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</p>
+                        <p class="text-xs text-gray-600 mt-1 font-semibold">Ketua Yayasan Attaqwa</p>
+                    </div>
+
+                    <div class="text-center w-64">
+                        <p class="text-xs text-gray-600 mb-1" x-text="'Gresik, ' + new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'})"></p>
+                        <p class="font-medium text-gray-700 mb-1">Yang Membuat Laporan,</p>
+                        <p class="font-bold text-gray-900 mb-20">Bendahara Yayasan</p>
+                        <p class="font-bold text-gray-900 underline">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</p>
+                        <p class="text-xs text-gray-600 mt-1 font-semibold">Bendahara Yayasan Attaqwa</p>
+                    </div>
                 </div>
 
                 <!-- HALAMAN 5: CaLK -->
@@ -424,12 +493,21 @@
                     <h3 class="font-bold text-lg mb-6 bg-gray-100 px-3 py-1 uppercase text-center">5. Catatan Atas Laporan Keuangan</h3>
                     <div class="prose max-w-none text-sm text-justify leading-relaxed" x-html="report.calk || '<i>Belum ada catatan tambahan untuk periode ini.</i>'"></div>
                     
-                    <!-- Signature -->
-                    <div class="mt-24 flex justify-end">
+                    <!-- Signature Lembar Laporan (Mengetahui Ketua Yayasan & Bendahara) -->
+                    <div class="mt-12 pt-6 border-t border-gray-200 flex justify-between items-end text-sm">
                         <div class="text-center w-64">
-                            <p class="mb-24">Pengurus Yayasan / Masjid,</p>
-                            <p class="font-bold border-b border-gray-800 mb-1">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</p>
-                            <p class="text-sm">Bendahara / Ketua</p>
+                            <p class="font-medium text-gray-700 mb-1">Mengetahui,</p>
+                            <p class="font-bold text-gray-900 mb-20">Ketua Yayasan</p>
+                            <p class="font-bold text-gray-900 underline">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</p>
+                            <p class="text-xs text-gray-600 mt-1 font-semibold">Ketua Yayasan Attaqwa</p>
+                        </div>
+
+                        <div class="text-center w-64">
+                            <p class="text-xs text-gray-600 mb-1" x-text="'Gresik, ' + new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'})"></p>
+                            <p class="font-medium text-gray-700 mb-1">Yang Membuat Laporan,</p>
+                            <p class="font-bold text-gray-900 mb-20">Bendahara Yayasan</p>
+                            <p class="font-bold text-gray-900 underline">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</p>
+                            <p class="text-xs text-gray-600 mt-1 font-semibold">Bendahara Yayasan Attaqwa</p>
                         </div>
                     </div>
                 </div>
