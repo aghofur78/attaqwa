@@ -1,7 +1,7 @@
 <?php
 try {
     $dbFooter = Database::getInstance();
-    $footerPagesStmt = $dbFooter->query("SELECT b.id, b.judul FROM berita b JOIN kategori_berita k ON b.kategori_id = k.id WHERE k.nama_kategori = 'Halaman' AND b.status = 'publish' ORDER BY b.id ASC");
+    $footerPagesStmt = $dbFooter->query("SELECT b.id, b.judul FROM program__berita b JOIN program__berita_kategori k ON b.kategori_id = k.id WHERE k.nama_kategori = 'Halaman' AND b.status = 'publish' ORDER BY b.id ASC");
     $publicFooterPages = $footerPagesStmt->fetchAll();
 } catch (Exception $e) {
     $publicFooterPages = [];
@@ -24,15 +24,15 @@ try {
                 <div>
                     <h3 class="text-white font-bold text-base mb-4 tracking-wide">Tautan Cepat</h3>
                     <ul class="space-y-2 text-sm text-gray-300">
-                        <li><a href="/attaqwa/home" class="hover:text-white transition-colors">Beranda</a></li>
+                        <li><a href="<?= BASE_URL ?>/home" class="hover:text-white transition-colors">Beranda</a></li>
                         <?php foreach($publicFooterPages as $footerPage): ?>
                             <li>
-                                <a href="/attaqwa/page?id=<?= $footerPage['id'] ?>" class="hover:text-white transition-colors">
+                                <a href="<?= BASE_URL ?>/page?id=<?= $footerPage['id'] ?>" class="hover:text-white transition-colors">
                                     <?= Security::escape($footerPage['judul']) ?>
                                 </a>
                             </li>
                         <?php endforeach; ?>
-                        <li><a href="/attaqwa/login" class="hover:text-white transition-colors">Portal Pengurus</a></li>
+                        <li><a href="<?= BASE_URL ?>/login" class="hover:text-white transition-colors">Portal Pengurus</a></li>
                     </ul>
                 </div>
                 

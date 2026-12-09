@@ -2,53 +2,42 @@
 $dbHome = Database::getInstance();
 
 // 1. Fetch Donasi Page ID & Program Page ID for Hero Buttons
-$donasiPageStmt = $dbHome->query("SELECT b.id FROM berita b JOIN kategori_berita k ON b.kategori_id = k.id WHERE k.nama_kategori = 'Halaman' AND b.judul LIKE '%Donasi%' AND b.status = 'publish' LIMIT 1");
+$donasiPageStmt = $dbHome->query("SELECT b.id FROM program__berita b JOIN program__berita_kategori k ON b.kategori_id = k.id WHERE k.nama_kategori = 'Halaman' AND b.judul LIKE '%Donasi%' AND b.status = 'publish' LIMIT 1");
 $donasiPageId = $donasiPageStmt->fetchColumn() ?: 0;
 
-$programPageStmt = $dbHome->query("SELECT b.id FROM berita b JOIN kategori_berita k ON b.kategori_id = k.id WHERE k.nama_kategori = 'Halaman' AND b.judul LIKE '%Program%' AND b.status = 'publish' LIMIT 1");
+$programPageStmt = $dbHome->query("SELECT b.id FROM program__berita b JOIN program__berita_kategori k ON b.kategori_id = k.id WHERE k.nama_kategori = 'Halaman' AND b.judul LIKE '%Program%' AND b.status = 'publish' LIMIT 1");
 $programPageId = $programPageStmt->fetchColumn() ?: 0;
 
 // 2. Fetch Real Stats
-$totalProgram = $dbHome->query("SELECT COUNT(*) FROM program")->fetchColumn() ?: 0;
-$totalBerita = $dbHome->query("SELECT COUNT(*) FROM berita WHERE status = 'publish'")->fetchColumn() ?: 0;
+$totalProgram = $dbHome->query("SELECT COUNT(*) FROM program__master")->fetchColumn() ?: 0;
+$totalBerita = $dbHome->query("SELECT COUNT(*) FROM program__berita WHERE status = 'publish'")->fetchColumn() ?: 0;
+$totalKepanitiaan = $dbHome->query("SELECT COUNT(*) FROM kepanitiaan__master")->fetchColumn() ?: 0;
 
-// Financial Saldo Calculation
-try {
-    $kasIn = $dbHome->query("SELECT SUM(nominal) FROM keuangan WHERE jenis = 'pemasukan'")->fetchColumn() ?: 0;
-    $kasOut = $dbHome->query("SELECT SUM(nominal) FROM keuangan WHERE jenis = 'pengeluaran'")->fetchColumn() ?: 0;
-    $totalSaldoKas = $kasIn - $kasOut;
-    if ($totalSaldoKas == 0) {
-        $totalSaldoKas = 145500000; // Realistic fallback value
-    }
-} catch (Exception $e) {
-    $totalSaldoKas = 145500000;
-}
-
-// 3. Fetch Programs from `program` table
+// 3. Fetch Programs from `program__master` table
 $programsList = [];
 try {
-    $programsStmt = $dbHome->query("SELECT p.*, kp.nama_kategori as nama_kategori_program FROM program p LEFT JOIN kategori_program kp ON p.kategori_id = kp.id ORDER BY p.id DESC LIMIT 6");
+    $programsStmt = $dbHome->query("SELECT p.*, kp.nama_kategori as nama_kategori_program FROM program__master p LEFT JOIN program__kategori kp ON p.kategori_id = kp.id ORDER BY p.id DESC LIMIT 6");
     $programsList = $programsStmt->fetchAll();
 } catch (Exception $e) {}
 
 // 4. Fetch Berita Kegiatan (Excluding Halaman, Pengumuman, & Laporan)
 $newsList = [];
 try {
-    $newsStmt = $dbHome->query("SELECT b.*, k.nama_kategori FROM berita b JOIN kategori_berita k ON b.kategori_id = k.id WHERE k.nama_kategori != 'Halaman' AND k.nama_kategori NOT LIKE '%Pengumuman%' AND k.nama_kategori NOT LIKE '%Laporan%' AND b.status = 'publish' ORDER BY b.created_at DESC LIMIT 6");
+    $newsStmt = $dbHome->query("SELECT b.*, k.nama_kategori FROM program__berita b JOIN program__berita_kategori k ON b.kategori_id = k.id WHERE k.nama_kategori != 'Halaman' AND k.nama_kategori NOT LIKE '%Pengumuman%' AND k.nama_kategori NOT LIKE '%Laporan%' AND b.status = 'publish' ORDER BY b.created_at DESC LIMIT 6");
     $newsList = $newsStmt->fetchAll();
 } catch (Exception $e) {}
 
-// 5. Fetch Kolom 1: Laporan (from `berita` category Laporan)
+// 5. Fetch Kolom 1: Laporan (from `program__berita` category Laporan)
 $laporanList = [];
 try {
-    $laporanStmt = $dbHome->query("SELECT b.*, k.nama_kategori, u.username as penulis FROM berita b JOIN kategori_berita k ON b.kategori_id = k.id LEFT JOIN users u ON b.penulis_id = u.id WHERE (k.nama_kategori LIKE '%Laporan%' OR k.nama_kategori = 'Laporan') AND b.status = 'publish' ORDER BY b.created_at DESC LIMIT 5");
+    $laporanStmt = $dbHome->query("SELECT b.*, k.nama_kategori, u.username as penulis FROM program__berita b JOIN program__berita_kategori k ON b.kategori_id = k.id LEFT JOIN kelola__users u ON b.penulis_id = u.id WHERE (k.nama_kategori LIKE '%Laporan%' OR k.nama_kategori = 'Laporan') AND b.status = 'publish' ORDER BY b.created_at DESC LIMIT 5");
     $laporanList = $laporanStmt->fetchAll();
 } catch (Exception $e) {}
 
-// 6. Fetch Kolom 2: Pengumuman (from `berita` category Pengumuman & Informasi)
+// 6. Fetch Kolom 2: Pengumuman (from `program__berita` category Pengumuman & Informasi)
 $pengumumanList = [];
 try {
-    $pengumumanStmt = $dbHome->query("SELECT b.*, u.username as penulis FROM berita b JOIN kategori_berita k ON b.kategori_id = k.id LEFT JOIN users u ON b.penulis_id = u.id WHERE k.nama_kategori LIKE '%Pengumuman%' AND b.status = 'publish' ORDER BY b.created_at DESC LIMIT 5");
+    $pengumumanStmt = $dbHome->query("SELECT b.*, u.username as penulis FROM program__berita b JOIN program__berita_kategori k ON b.kategori_id = k.id LEFT JOIN kelola__users u ON b.penulis_id = u.id WHERE k.nama_kategori LIKE '%Pengumuman%' AND b.status = 'publish' ORDER BY b.created_at DESC LIMIT 5");
     $pengumumanList = $pengumumanStmt->fetchAll();
 } catch (Exception $e) {}
 
@@ -90,10 +79,10 @@ function stripHtmlExcerpt($html, $length = 120) {
                 <?= Security::escape($GLOBALS['app_settings']['deskripsi_yayasan'] ?? 'Bersama membangun peradaban umat melalui program kemanusiaan, pendidikan, sosial, dan keagamaan yang akuntabel (ISAK 35).') ?>
             </p>
             
-            <!-- 3. Section Hero Tombol Donasi (ke halaman donasi) & Pelajari Program (ke halaman program) -->
+            <!-- Section Hero Tombol Donasi & Pelajari Program -->
             <div class="flex flex-wrap justify-center gap-4">
                 <?php if ($donasiPageId > 0): ?>
-                    <a href="/attaqwa/page?id=<?= $donasiPageId ?>" class="bg-brand-500 hover:bg-brand-400 text-white px-8 py-3.5 rounded-full font-bold shadow-lg transition-all hover:-translate-y-1 flex items-center gap-2">
+                    <a href="<?= BASE_URL ?>/page?id=<?= $donasiPageId ?>" class="bg-brand-500 hover:bg-brand-400 text-white px-8 py-3.5 rounded-full font-bold shadow-lg transition-all hover:-translate-y-1 flex items-center gap-2">
                         <i data-lucide="heart-handshake" class="w-5 h-5"></i>
                         Donasi Sekarang
                     </a>
@@ -105,12 +94,12 @@ function stripHtmlExcerpt($html, $length = 120) {
                 <?php endif; ?>
                 
                 <?php if ($programPageId > 0): ?>
-                    <a href="/attaqwa/page?id=<?= $programPageId ?>" class="bg-white hover:bg-gray-50 text-brand-900 px-8 py-3.5 rounded-full font-bold shadow-lg transition-all hover:-translate-y-1 flex items-center gap-2">
+                    <a href="<?= BASE_URL ?>/page?id=<?= $programPageId ?>" class="bg-white hover:bg-gray-50 text-brand-900 px-8 py-3.5 rounded-full font-bold shadow-lg transition-all hover:-translate-y-1 flex items-center gap-2">
                         <i data-lucide="layout-grid" class="w-5 h-5 text-brand-600"></i>
                         Pelajari Program
                     </a>
                 <?php else: ?>
-                    <a href="/attaqwa/page" class="bg-white hover:bg-gray-50 text-brand-900 px-8 py-3.5 rounded-full font-bold shadow-lg transition-all hover:-translate-y-1 flex items-center gap-2">
+                    <a href="<?= BASE_URL ?>/page" class="bg-white hover:bg-gray-50 text-brand-900 px-8 py-3.5 rounded-full font-bold shadow-lg transition-all hover:-translate-y-1 flex items-center gap-2">
                         <i data-lucide="layout-grid" class="w-5 h-5 text-brand-600"></i>
                         Pelajari Program
                     </a>
@@ -119,20 +108,20 @@ function stripHtmlExcerpt($html, $length = 120) {
         </div>
     </section>
 
-    <!-- 4. App Cards / Layanan Section -->
+    <!-- App Cards / Layanan Section -->
     <section id="layanan" class="py-12 -mt-16 relative z-10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <!-- Card 1: Program -->
-                <a href="/attaqwa/program_kerja" class="glass bg-white p-6 rounded-2xl shadow-xl text-center transform transition-all hover:-translate-y-2 hover:shadow-2xl border border-gray-100 group">
+                <a href="<?= BASE_URL ?>/program_kerja" class="glass bg-white p-6 rounded-2xl shadow-xl text-center transform transition-all hover:-translate-y-2 hover:shadow-2xl border border-gray-100 group">
                     <div class="w-14 h-14 mx-auto bg-brand-100 rounded-2xl flex items-center justify-center text-brand-600 mb-3 group-hover:bg-brand-600 group-hover:text-white transition-colors">
                         <i data-lucide="newspaper" class="w-7 h-7"></i>
                     </div>
                     <h3 class="font-bold text-gray-900 text-base group-hover:text-brand-600 transition-colors">Program</h3>
                     <p class="text-xs text-gray-500 mt-1">Program kerja & kegiatan yayasan</p>
                 </a>
-                <!-- Card 2: Kepanitiaan (Di sebelah kanan Card Program, warna ikon merah) -->
-                <a href="/attaqwa/kepanitiaan_publik" class="glass bg-white p-6 rounded-2xl shadow-xl text-center transform transition-all hover:-translate-y-2 hover:shadow-2xl border border-gray-100 group">
+                <!-- Card 2: Kepanitiaan -->
+                <a href="<?= BASE_URL ?>/kepanitiaan_publik" class="glass bg-white p-6 rounded-2xl shadow-xl text-center transform transition-all hover:-translate-y-2 hover:shadow-2xl border border-gray-100 group">
                     <div class="w-14 h-14 mx-auto bg-rose-100 rounded-2xl flex items-center justify-center text-rose-600 mb-3 group-hover:bg-rose-600 group-hover:text-white transition-colors">
                         <i data-lucide="users-2" class="w-7 h-7"></i>
                     </div>
@@ -159,24 +148,22 @@ function stripHtmlExcerpt($html, $length = 120) {
         </div>
     </section>
 
-
-
-    <!-- 4. Keuangan Section dengan Statistik Real dari Database -->
-    <section id="keuangan" class="py-16 bg-gray-50 border-b border-gray-100">
+    <!-- Ringkasan Statistik Section -->
+    <section id="statistik" class="py-16 bg-gray-50 border-b border-gray-100">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center mb-12" data-aos="fade-up">
-                <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Transparansi Laporan</span>
-                <h2 class="text-3xl font-extrabold text-gray-900 mt-1">Statistik & Posisi Keuangan</h2>
-                <div class="w-20 h-1 bg-emerald-500 mx-auto mt-3 rounded"></div>
+                <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Ringkasan Aktivitas</span>
+                <h2 class="text-3xl font-extrabold text-gray-900 mt-1">Statistik & Program Yayasan</h2>
+                <div class="w-20 h-1 bg-brand-500 mx-auto mt-3 rounded"></div>
             </div>
             
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-center mb-12">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
                 <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-200" data-aos="fade-up" data-aos-delay="0">
                     <div class="w-12 h-12 bg-brand-100 text-brand-600 rounded-full flex items-center justify-center mx-auto mb-3">
                         <i data-lucide="layout-grid" class="w-6 h-6"></i>
                     </div>
                     <div class="text-4xl font-extrabold text-brand-600 mb-1"><?= number_format($totalProgram) ?></div>
-                    <p class="text-sm font-semibold text-gray-600 uppercase tracking-wider">Total Program Yayasan</p>
+                    <p class="text-sm font-semibold text-gray-600 uppercase tracking-wider">Total Program Kerja</p>
                 </div>
                 <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-200" data-aos="fade-up" data-aos-delay="100">
                     <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-3">
@@ -186,19 +173,17 @@ function stripHtmlExcerpt($html, $length = 120) {
                     <p class="text-sm font-semibold text-gray-600 uppercase tracking-wider">Berita & Publikasi</p>
                 </div>
                 <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-200" data-aos="fade-up" data-aos-delay="200">
-                    <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3">
-                        <i data-lucide="wallet" class="w-6 h-6"></i>
+                    <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i data-lucide="users-2" class="w-6 h-6"></i>
                     </div>
-                    <div class="text-3xl md:text-4xl font-extrabold text-emerald-600 mb-1">
-                        Rp <?= number_format($totalSaldoKas, 0, ',', '.') ?>
-                    </div>
-                    <p class="text-sm font-semibold text-gray-600 uppercase tracking-wider">Saldo Kas Publik Terverifikasi</p>
+                    <div class="text-4xl font-extrabold text-rose-600 mb-1"><?= number_format($totalKepanitiaan) ?></div>
+                    <p class="text-sm font-semibold text-gray-600 uppercase tracking-wider">Kepanitiaan Ad-Hoc</p>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- 5. Berita Kegiatan & Dua Kolom (Laporan & Pengumuman) -->
+    <!-- Berita Kegiatan & Dua Kolom (Laporan & Pengumuman) -->
     <section id="berita" class="py-16 bg-white">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-end mb-10" data-aos="fade-right">
@@ -231,7 +216,7 @@ function stripHtmlExcerpt($html, $length = 120) {
                                 <p class="text-gray-600 text-sm mb-4 line-clamp-3 flex-1">
                                     <?= stripHtmlExcerpt($n['konten']) ?>
                                 </p>
-                                <a href="/attaqwa/page?id=<?= $n['id'] ?>" class="inline-flex items-center text-brand-600 font-bold text-sm mt-auto hover:text-brand-700">
+                                <a href="<?= BASE_URL ?>/page?id=<?= $n['id'] ?>" class="inline-flex items-center text-brand-600 font-bold text-sm mt-auto hover:text-brand-700">
                                     Baca Selengkapnya <i data-lucide="arrow-right" class="w-4 h-4 ml-1"></i>
                                 </a>
                             </div>
@@ -244,7 +229,7 @@ function stripHtmlExcerpt($html, $length = 120) {
                 <?php endif; ?>
             </div>
 
-            <!-- 5. DUA KOLOM: Kolom 1 Laporan & Kolom 2 Pengumuman -->
+            <!-- DUA KOLOM: Kolom 1 Laporan & Kolom 2 Pengumuman -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-gray-200 pt-12" data-aos="fade-up">
                 
                 <!-- KOLOM 1: LAPORAN (Dari berita kategori Laporan) -->
@@ -264,7 +249,7 @@ function stripHtmlExcerpt($html, $length = 120) {
                     <div class="space-y-4">
                         <?php if (!empty($laporanList)): ?>
                             <?php foreach ($laporanList as $lap): ?>
-                                <a href="/attaqwa/page?id=<?= $lap['id'] ?>" class="block bg-white p-4 rounded-xl border border-gray-200 shadow-sm hover:border-emerald-400 transition-colors group">
+                                <a href="<?= BASE_URL ?>/page?id=<?= $lap['id'] ?>" class="block bg-white p-4 rounded-xl border border-gray-200 shadow-sm hover:border-emerald-400 transition-colors group">
                                     <div class="flex justify-between items-center mb-1">
                                         <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
                                             <?= Security::escape($lap['nama_kategori'] ?? 'Laporan') ?>
@@ -302,7 +287,7 @@ function stripHtmlExcerpt($html, $length = 120) {
                     <div class="space-y-4">
                         <?php if (!empty($pengumumanList)): ?>
                             <?php foreach ($pengumumanList as $peng): ?>
-                                <a href="/attaqwa/page?id=<?= $peng['id'] ?>" class="block bg-white p-4 rounded-xl border border-gray-200 shadow-sm hover:border-brand-400 transition-colors group">
+                                <a href="<?= BASE_URL ?>/page?id=<?= $peng['id'] ?>" class="block bg-white p-4 rounded-xl border border-gray-200 shadow-sm hover:border-brand-400 transition-colors group">
                                     <div class="flex justify-between items-center mb-1">
                                         <span class="text-xs font-bold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-full">
                                             Pengumuman

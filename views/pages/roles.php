@@ -312,7 +312,7 @@ document.addEventListener('alpine:init', () => {
         initDataTable() {
             dtTable = $('#rolesTable').DataTable({
                 ajax: {
-                    url: '/attaqwa/api/roles/list',
+                    url: (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/roles/list',
                     dataSrc: 'data'
                 },
                 columns: [
@@ -346,8 +346,7 @@ document.addEventListener('alpine:init', () => {
                     setTimeout(() => {
                         if (dtTable) dtTable.columns.adjust().draw(false);
                     }, 100);
-                },
-                language: { url: '/attaqwa/public/js/i18n/id.json' }
+                }
             });
         },
 

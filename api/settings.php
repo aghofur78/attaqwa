@@ -1,6 +1,7 @@
 <?php
 // API for Settings
 $action = $_GET['action'] ?? $urlParts[2] ?? '';
+if (empty($action) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') { $action = 'load'; }
 $db = Database::getInstance();
 
 // Check view permission for GET actions and manage permission for POST/modification actions
@@ -10,13 +11,13 @@ if (!Security::hasPermission('settings', 'view')) {
     exit;
 }
 
-if ($action === 'load') {
+if ($action === 'load' || $action === 'get') {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
         http_response_code(405);
         exit;
     }
     
-    $stmt = $db->query("SELECT setting_key, setting_value FROM settings");
+    $stmt = $db->query("SELECT setting_key, setting_value FROM kelola__settings");
     $data = [];
     while ($row = $stmt->fetch()) {
         $data[$row['setting_key']] = $row['setting_value'];
@@ -43,7 +44,7 @@ if ($action === 'list_logos') {
                 $logos[] = [
                     'name' => $file,
                     'path' => 'public/uploads/settings/' . $file,
-                    'url' => '/attaqwa/public/uploads/settings/' . $file
+                    'url' => (defined('BASE_URL') ? BASE_URL : '') . '/public/uploads/settings/' . $file
                 ];
             }
         }
@@ -101,7 +102,7 @@ if ($action === 'save') {
 
     try {
         $db->beginTransaction();
-        $stmt = $db->prepare("INSERT INTO settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = ?");
+        $stmt = $db->prepare("INSERT INTO kelola__settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = ?");
         
         foreach ($payload as $key => $value) {
             $value = trim($value);

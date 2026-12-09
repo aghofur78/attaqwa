@@ -1,6 +1,7 @@
 <?php
 // API for Program
 $action = $_GET['action'] ?? $urlParts[2] ?? '';
+if (empty($action) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') { $action = 'list'; }
 
 $db = Database::getInstance();
 
@@ -35,7 +36,7 @@ if ($action === 'list') {
 
     $whereSql = count($where) > 0 ? "WHERE " . implode(" AND ", $where) : "";
 
-    $stmt = $db->prepare("SELECT p.*, kp.nama_kategori as nama_kategori_program FROM program p LEFT JOIN kategori_program kp ON p.kategori_id = kp.id $whereSql ORDER BY p.id DESC");
+    $stmt = $db->prepare("SELECT p.*, kp.nama_kategori as nama_kategori_program FROM program__master p LEFT JOIN program__kategori kp ON p.kategori_id = kp.id $whereSql ORDER BY p.id DESC");
     $stmt->execute($params);
     $data = $stmt->fetchAll();
     echo json_encode(['data' => $data]);
@@ -44,7 +45,7 @@ if ($action === 'list') {
 
 if ($action === 'get') {
     $id = $_GET['id'] ?? 0;
-    $stmt = $db->prepare("SELECT * FROM program WHERE id = ?");
+    $stmt = $db->prepare("SELECT * FROM program__master WHERE id = ?");
     $stmt->execute([$id]);
     $data = $stmt->fetch();
     
@@ -96,12 +97,12 @@ if ($action === 'save') {
 
     try {
         if ($id) {
-            $stmt = $db->prepare("UPDATE program SET nama_program = ?, kategori = ?, kategori_id = ?, status = ?, anggaran = ?, keterangan = ?, pic = ?, tanggal_pelaksanaan = ? WHERE id = ?");
+            $stmt = $db->prepare("UPDATE program__master SET nama_program = ?, kategori = ?, kategori_id = ?, status = ?, anggaran = ?, keterangan = ?, pic = ?, tanggal_pelaksanaan = ? WHERE id = ?");
             $stmt->execute([$nama_program, $kategori, $kategori_id, $status, $anggaran, $keterangan, $pic, $tanggal_pelaksanaan, $id]);
             $msg = "Program berhasil diperbarui";
         } else {
             $periode_id = $_SESSION['filter_periode_id'] ?? null;
-            $stmt = $db->prepare("INSERT INTO program (nama_program, kategori, kategori_id, status, anggaran, keterangan, pic, tanggal_pelaksanaan, periode_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt = $db->prepare("INSERT INTO program__master (nama_program, kategori, kategori_id, status, anggaran, keterangan, pic, tanggal_pelaksanaan, periode_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
             $stmt->execute([$nama_program, $kategori, $kategori_id, $status, $anggaran, $keterangan, $pic, $tanggal_pelaksanaan, $periode_id]);
             $msg = "Program berhasil ditambahkan";
         }
@@ -118,7 +119,7 @@ if ($action === 'delete') {
     $id = $payload['id'] ?? 0;
     
     try {
-        $stmt = $db->prepare("DELETE FROM program WHERE id = ?");
+        $stmt = $db->prepare("DELETE FROM program__master WHERE id = ?");
         $stmt->execute([$id]);
         echo json_encode(['status' => 'success', 'message' => 'Program berhasil dihapus']);
     } catch (Exception $e) {

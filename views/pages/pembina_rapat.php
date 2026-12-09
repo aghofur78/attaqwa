@@ -156,7 +156,7 @@ file_dokumen: '',
                 if (dtTable) dtTable.destroy();
                 dtTable = $('#dataTable').DataTable({
                     ajax: {
-                        url: '/attaqwa/api/pengurus?type=pembina_rapat&action=list',
+                        url: (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/pengurus?type=pembina_rapat&action=list',
                         dataSrc: 'data'
                     },
                     columns: [
@@ -173,7 +173,7 @@ file_dokumen: '',
                 if(data === 'Terjadwal') badgeClass = 'bg-blue-100 text-blue-800';
                 return `<span class='px-2 py-1 rounded text-xs font-semibold ${badgeClass}'>${data}</span>`;
             }},
-{ data: 'file_dokumen', render: (data) => data ? `<a href='/attaqwa/${data}' target='_blank' class='text-blue-500 hover:underline flex items-center gap-1'><i data-lucide='download' class='w-3 h-3'></i> Unduh</a>` : '-' },
+{ data: 'file_dokumen', render: (data) => data ? `<a href='<?= BASE_URL ?>/${data}' target='_blank' class='text-blue-500 hover:underline flex items-center gap-1'><i data-lucide='download' class='w-3 h-3'></i> Unduh</a>` : '-' },
 { 
         data: 'id', 
         render: (data, type, row) => `
@@ -183,7 +183,6 @@ file_dokumen: '',
             </div>
         `
     }                    ],
-                    language: { url: '/attaqwa/public/js/i18n/id.json' },
                     drawCallback: function() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
                 });
             },
@@ -272,7 +271,7 @@ file_dokumen: '',
                     });
 
                     // Using fetch directly since api.js might send application/json by default
-                    const response = await fetch('/attaqwa/api/pengurus?type=pembina_rapat&action=save', {
+                    const response = await fetch((typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/pengurus?type=pembina_rapat&action=save', {
                         method: 'POST',
                         body: formPayload
                     });

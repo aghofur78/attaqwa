@@ -94,7 +94,7 @@ document.addEventListener('alpine:init', () => {
         initDataTable() {
             kategoriTable = $('#kategoriTable').DataTable({
                 ajax: {
-                    url: '/attaqwa/api/kategori_berita/list',
+                    url: (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/kategori_berita/list',
                     dataSrc: 'data'
                 },
                 columns: [
@@ -123,8 +123,7 @@ document.addEventListener('alpine:init', () => {
                 },
                 initComplete: () => {
                     this.loading = false;
-                },
-                language: { url: '/attaqwa/public/js/i18n/id.json' }
+                }
             });
         },
 

@@ -1,6 +1,7 @@
 <?php
 // API for Periode Kepengurusan
 $action = $_GET['action'] ?? $urlParts[2] ?? '';
+if (empty($action) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') { $action = 'list'; }
 $db = Database::getInstance();
 
 if ($action === 'list') {
@@ -8,7 +9,7 @@ if ($action === 'list') {
         http_response_code(405); exit;
     }
     
-    $stmt = $db->query("SELECT * FROM periode_kepengurusan ORDER BY tanggal_mulai DESC");
+    $stmt = $db->query("SELECT * FROM kelola__periode ORDER BY tanggal_mulai DESC");
     $data = $stmt->fetchAll();
 
     echo json_encode(['data' => $data]);
@@ -31,7 +32,7 @@ if ($action === 'tahun_list') {
 
 if ($action === 'get') {
     $id = $_GET['id'] ?? 0;
-    $stmt = $db->prepare("SELECT * FROM periode_kepengurusan WHERE id = ?");
+    $stmt = $db->prepare("SELECT * FROM kelola__periode WHERE id = ?");
     $stmt->execute([$id]);
     $data = $stmt->fetch();
     
@@ -96,15 +97,15 @@ if ($action === 'save') {
     try {
         // If status is 'berjalan', we might want to set other 'berjalan' to 'arsip'
         if ($status === 'berjalan') {
-            $db->exec("UPDATE periode_kepengurusan SET status = 'arsip' WHERE status = 'berjalan' AND id != " . intval($id));
+            $db->exec("UPDATE kelola__periode SET status = 'arsip' WHERE status = 'berjalan' AND id != " . intval($id));
         }
 
         if ($id) {
-            $stmt = $db->prepare("UPDATE periode_kepengurusan SET nama_periode = ?, tanggal_mulai = ?, tanggal_selesai = ?, status = ? WHERE id = ?");
+            $stmt = $db->prepare("UPDATE kelola__periode SET nama_periode = ?, tanggal_mulai = ?, tanggal_selesai = ?, status = ? WHERE id = ?");
             $stmt->execute([$nama_periode, $tanggal_mulai, $tanggal_selesai, $status, $id]);
             $msg = "Periode berhasil diperbarui";
         } else {
-            $stmt = $db->prepare("INSERT INTO periode_kepengurusan (nama_periode, tanggal_mulai, tanggal_selesai, status) VALUES (?, ?, ?, ?)");
+            $stmt = $db->prepare("INSERT INTO kelola__periode (nama_periode, tanggal_mulai, tanggal_selesai, status) VALUES (?, ?, ?, ?)");
             $stmt->execute([$nama_periode, $tanggal_mulai, $tanggal_selesai, $status]);
             $msg = "Periode berhasil ditambahkan";
         }
@@ -156,7 +157,7 @@ if ($action === 'delete') {
     $id = $payload['id'] ?? 0;
     
     try {
-        $stmt = $db->prepare("DELETE FROM periode_kepengurusan WHERE id = ?");
+        $stmt = $db->prepare("DELETE FROM kelola__periode WHERE id = ?");
         $stmt->execute([$id]);
         echo json_encode(['status' => 'success', 'message' => 'Periode berhasil dihapus']);
     } catch (Exception $e) {

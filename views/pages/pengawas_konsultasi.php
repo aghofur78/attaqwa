@@ -141,7 +141,7 @@ status: 'Pending',
                 if (dtTable) dtTable.destroy();
                 dtTable = $('#dataTable').DataTable({
                     ajax: {
-                        url: '/attaqwa/api/pengurus?type=pengawas_konsultasi&action=list',
+                        url: (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/pengurus?type=pengawas_konsultasi&action=list',
                         dataSrc: 'data'
                     },
                     createdRow: function(row, data) {
@@ -170,7 +170,6 @@ status: 'Pending',
             </div>
         `
     }                    ],
-                    language: { url: '/attaqwa/public/js/i18n/id.json' },
                     drawCallback: function() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
                 });
             },
@@ -257,7 +256,7 @@ status: 'Pending',
                     });
 
                     // Using fetch directly since api.js might send application/json by default
-                    const response = await fetch('/attaqwa/api/pengurus?type=pengawas_konsultasi&action=save', {
+                    const response = await fetch((typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/pengurus?type=pengawas_konsultasi&action=save', {
                         method: 'POST',
                         body: formPayload
                     });

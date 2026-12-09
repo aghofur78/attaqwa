@@ -1,5 +1,6 @@
 <?php
 $action = $_GET['action'] ?? $urlParts[2] ?? '';
+if (empty($action) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') { $action = 'list'; }
 $db = Database::getInstance();
 
 // Check if logged-in user is Pengurus / Admin / Organ Yayasan
@@ -15,15 +16,15 @@ if ($action === 'list') {
     }
     
     try {
-        $stmt = $db->query("SELECT id, username, email, full_name, role, phone_number, nik, socio_economic_status, mustahik_category, admin_notes, created_at FROM users ORDER BY id DESC");
+        $stmt = $db->query("SELECT id, username, email, full_name, role, phone_number, nik, socio_economic_status, mustahik_category, admin_notes, created_at FROM kelola__users ORDER BY id DESC");
         $data = $stmt->fetchAll();
     } catch (Exception $e) {
         // Fallback if schema doesn't have admin_notes
         try {
-            $stmt = $db->query("SELECT id, username, email, full_name, role, phone_number, nik, socio_economic_status, mustahik_category, created_at FROM users ORDER BY id DESC");
+            $stmt = $db->query("SELECT id, username, email, full_name, role, phone_number, nik, socio_economic_status, mustahik_category, created_at FROM kelola__users ORDER BY id DESC");
             $data = $stmt->fetchAll();
         } catch (Exception $ex) {
-            $stmt = $db->query("SELECT id, username, role, created_at FROM users ORDER BY id DESC");
+            $stmt = $db->query("SELECT id, username, role, created_at FROM kelola__users ORDER BY id DESC");
             $data = $stmt->fetchAll();
         }
     }
@@ -46,14 +47,14 @@ if ($action === 'get') {
     }
     
     try {
-        $stmt = $db->prepare("SELECT * FROM users WHERE id = ?");
+        $stmt = $db->prepare("SELECT * FROM kelola__users WHERE id = ?");
         $stmt->execute([$id]);
         $data = $stmt->fetch();
         if ($data) {
             unset($data['password']); // Protect password hash
         }
     } catch (Exception $e) {
-        $stmt = $db->prepare("SELECT id, username, role FROM users WHERE id = ?");
+        $stmt = $db->prepare("SELECT id, username, role FROM kelola__users WHERE id = ?");
         $stmt->execute([$id]);
         $data = $stmt->fetch();
     }
@@ -152,7 +153,7 @@ if ($action === 'save') {
     // Preserve existing values if user role level is restricted
     if ($id) {
         try {
-            $stmtExist = $db->prepare("SELECT role, socio_economic_status, mustahik_category, admin_notes FROM users WHERE id = ?");
+            $stmtExist = $db->prepare("SELECT role, socio_economic_status, mustahik_category, admin_notes FROM kelola__users WHERE id = ?");
             $stmtExist->execute([$id]);
             $existData = $stmtExist->fetch();
 
@@ -189,10 +190,10 @@ if ($action === 'save') {
             // Edit User
             if (!empty($password)) {
                 $hashed_password = password_hash($password, PASSWORD_BCRYPT);
-                $sql = "UPDATE users SET username = ?, password = ?, role = ?, google_id = ?, email = ?, full_name = ?, avatar_url = ?, phone_number = ?, nik = ?, birth_date = ?, gender = ?, address_kk = ?, address_domicile = ?, rt = ?, rw = ?, kelurahan = ?, kecamatan = ?, kabupaten_kota = ?, marital_status = ?, education_last = ?, profession = ?, income_range = ?, dependent_count = ?, socio_economic_status = ?, mustahik_category = ?, house_ownership = ?, admin_notes = ? WHERE id = ?";
+                $sql = "UPDATE kelola__users SET username = ?, password = ?, role = ?, google_id = ?, email = ?, full_name = ?, avatar_url = ?, phone_number = ?, nik = ?, birth_date = ?, gender = ?, address_kk = ?, address_domicile = ?, rt = ?, rw = ?, kelurahan = ?, kecamatan = ?, kabupaten_kota = ?, marital_status = ?, education_last = ?, profession = ?, income_range = ?, dependent_count = ?, socio_economic_status = ?, mustahik_category = ?, house_ownership = ?, admin_notes = ? WHERE id = ?";
                 $params = [$username, $hashed_password, $user_role, $google_id, $email, $full_name, $avatar_url, $phone_number, $nik, $birth_date, $gender, $address_kk, $address_domicile, $rt, $rw, $kelurahan, $kecamatan, $kabupaten_kota, $marital_status, $education_last, $profession, $income_range, $dependent_count, $socio_economic_status, $mustahik_category, $house_ownership, $admin_notes, $id];
             } else {
-                $sql = "UPDATE users SET username = ?, role = ?, google_id = ?, email = ?, full_name = ?, avatar_url = ?, phone_number = ?, nik = ?, birth_date = ?, gender = ?, address_kk = ?, address_domicile = ?, rt = ?, rw = ?, kelurahan = ?, kecamatan = ?, kabupaten_kota = ?, marital_status = ?, education_last = ?, profession = ?, income_range = ?, dependent_count = ?, socio_economic_status = ?, mustahik_category = ?, house_ownership = ?, admin_notes = ? WHERE id = ?";
+                $sql = "UPDATE kelola__users SET username = ?, role = ?, google_id = ?, email = ?, full_name = ?, avatar_url = ?, phone_number = ?, nik = ?, birth_date = ?, gender = ?, address_kk = ?, address_domicile = ?, rt = ?, rw = ?, kelurahan = ?, kecamatan = ?, kabupaten_kota = ?, marital_status = ?, education_last = ?, profession = ?, income_range = ?, dependent_count = ?, socio_economic_status = ?, mustahik_category = ?, house_ownership = ?, admin_notes = ? WHERE id = ?";
                 $params = [$username, $user_role, $google_id, $email, $full_name, $avatar_url, $phone_number, $nik, $birth_date, $gender, $address_kk, $address_domicile, $rt, $rw, $kelurahan, $kecamatan, $kabupaten_kota, $marital_status, $education_last, $profession, $income_range, $dependent_count, $socio_economic_status, $mustahik_category, $house_ownership, $admin_notes, $id];
             }
             
@@ -203,10 +204,10 @@ if ($action === 'save') {
                 // Fallback if schema doesn't have all columns yet
                 if (!empty($password)) {
                     $hashed_password = password_hash($password, PASSWORD_BCRYPT);
-                    $stmt = $db->prepare("UPDATE users SET username = ?, password = ?, role = ? WHERE id = ?");
+                    $stmt = $db->prepare("UPDATE kelola__users SET username = ?, password = ?, role = ? WHERE id = ?");
                     $stmt->execute([$username, $hashed_password, $user_role, $id]);
                 } else {
-                    $stmt = $db->prepare("UPDATE users SET username = ?, role = ? WHERE id = ?");
+                    $stmt = $db->prepare("UPDATE kelola__users SET username = ?, role = ? WHERE id = ?");
                     $stmt->execute([$username, $user_role, $id]);
                 }
             }
@@ -220,7 +221,7 @@ if ($action === 'save') {
             }
             $hashed_password = password_hash($password, PASSWORD_BCRYPT);
             
-            $sql = "INSERT INTO users (username, password, role, google_id, email, full_name, avatar_url, phone_number, nik, birth_date, gender, address_kk, address_domicile, rt, rw, kelurahan, kecamatan, kabupaten_kota, marital_status, education_last, profession, income_range, dependent_count, socio_economic_status, mustahik_category, house_ownership, admin_notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            $sql = "INSERT INTO kelola__users (username, password, role, google_id, email, full_name, avatar_url, phone_number, nik, birth_date, gender, address_kk, address_domicile, rt, rw, kelurahan, kecamatan, kabupaten_kota, marital_status, education_last, profession, income_range, dependent_count, socio_economic_status, mustahik_category, house_ownership, admin_notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
             $params = [$username, $hashed_password, $user_role, $google_id, $email, $full_name, $avatar_url, $phone_number, $nik, $birth_date, $gender, $address_kk, $address_domicile, $rt, $rw, $kelurahan, $kecamatan, $kabupaten_kota, $marital_status, $education_last, $profession, $income_range, $dependent_count, $socio_economic_status, $mustahik_category, $house_ownership, $admin_notes];
 
             try {
@@ -228,7 +229,7 @@ if ($action === 'save') {
                 $stmt->execute($params);
             } catch (Exception $fallbackEx) {
                 // Fallback for basic schema
-                $stmt = $db->prepare("INSERT INTO users (username, password, role) VALUES (?, ?, ?)");
+                $stmt = $db->prepare("INSERT INTO kelola__users (username, password, role) VALUES (?, ?, ?)");
                 $stmt->execute([$username, $hashed_password, $user_role]);
             }
             $msg = "Pengguna berhasil ditambahkan";
@@ -263,7 +264,7 @@ if ($action === 'delete') {
     }
     
     try {
-        $stmt = $db->prepare("DELETE FROM users WHERE id = ?");
+        $stmt = $db->prepare("DELETE FROM kelola__users WHERE id = ?");
         $stmt->execute([$id]);
         echo json_encode(['status' => 'success', 'message' => 'Pengguna berhasil dihapus']);
     } catch (Exception $e) {
@@ -302,7 +303,7 @@ if ($action === 'import') {
         
         $db->beginTransaction();
         try {
-            $stmt = $db->prepare("INSERT INTO users (username, password, role, full_name, email, nik, phone_number, socio_economic_status, mustahik_category, admin_notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt = $db->prepare("INSERT INTO kelola__users (username, password, role, full_name, email, nik, phone_number, socio_economic_status, mustahik_category, admin_notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
             while (($data = fgetcsv($handle, 1000, ",")) !== FALSE) {
                 if (count($data) < 3) continue;
                 

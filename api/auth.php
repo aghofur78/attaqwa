@@ -1,6 +1,7 @@
 <?php
 // API for Authentication
 $action = $_GET['action'] ?? $urlParts[2] ?? '';
+if (empty($action) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') { $action = 'list'; }
 
 if ($action === 'refresh_captcha') {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
@@ -43,7 +44,7 @@ function setUserSession($user) {
         }
     } else {
         $db = Database::getInstance();
-        $stmtRole = $db->prepare("SELECT permissions FROM roles WHERE role_name = ?");
+        $stmtRole = $db->prepare("SELECT permissions FROM kelola__roles WHERE role_name = ?");
         $stmtRole->execute([$user['role']]);
         $roleData = $stmtRole->fetch();
         if ($roleData && !empty($roleData['permissions'])) {
@@ -88,7 +89,7 @@ if ($action === 'login') {
 
     try {
         $db = Database::getInstance();
-        $stmt = $db->prepare("SELECT * FROM users WHERE username = ? OR email = ?");
+        $stmt = $db->prepare("SELECT * FROM kelola__users WHERE username = ? OR email = ?");
         $stmt->execute([$username, $username]);
         $user = $stmt->fetch();
 
@@ -142,7 +143,7 @@ if ($action === 'register') {
         $db = Database::getInstance();
 
         // Check if username or email exists
-        $stmtCheck = $db->prepare("SELECT id, username, email FROM users WHERE username = ? OR email = ?");
+        $stmtCheck = $db->prepare("SELECT id, username, email FROM kelola__users WHERE username = ? OR email = ?");
         $stmtCheck->execute([$username, $email]);
         $existing = $stmtCheck->fetch();
 
@@ -160,13 +161,13 @@ if ($action === 'register') {
         $default_role = 'anggota';
         $default_status = 'Muzakki';
 
-        $sql = "INSERT INTO users (username, password, email, full_name, role, socio_economic_status) VALUES (?, ?, ?, ?, ?, ?)";
+        $sql = "INSERT INTO kelola__users (username, password, email, full_name, role, socio_economic_status) VALUES (?, ?, ?, ?, ?, ?)";
         try {
             $stmt = $db->prepare($sql);
             $stmt->execute([$username, $hashed_password, $email, $full_name, $default_role, $default_status]);
         } catch (Exception $eFallback) {
             // Fallback for basic legacy schema
-            $stmt = $db->prepare("INSERT INTO users (username, password, role) VALUES (?, ?, ?)");
+            $stmt = $db->prepare("INSERT INTO kelola__users (username, password, role) VALUES (?, ?, ?)");
             $stmt->execute([$username, $hashed_password, 'anggota']);
         }
 
@@ -209,13 +210,13 @@ if ($action === 'google_oauth' || $action === 'google_register') {
         $db = Database::getInstance();
 
         // 1. Check if user already exists by google_id or email
-        $stmt = $db->prepare("SELECT * FROM users WHERE (google_id IS NOT NULL AND google_id = ?) OR LOWER(email) = LOWER(?)");
+        $stmt = $db->prepare("SELECT * FROM kelola__users WHERE (google_id IS NOT NULL AND google_id = ?) OR LOWER(email) = LOWER(?)");
         $stmt->execute([$google_id, $email]);
         $user = $stmt->fetch();
 
         if ($user) {
             // Update Google OAuth Metadata if missing
-            $updateSql = "UPDATE users SET google_id = COALESCE(google_id, ?), avatar_url = COALESCE(avatar_url, ?), full_name = COALESCE(full_name, ?) WHERE id = ?";
+            $updateSql = "UPDATE kelola__users SET google_id = COALESCE(google_id, ?), avatar_url = COALESCE(avatar_url, ?), full_name = COALESCE(full_name, ?) WHERE id = ?";
             try {
                 $stmtUpdate = $db->prepare($updateSql);
                 $stmtUpdate->execute([$google_id, $avatar_url, $full_name, $user['id']]);
@@ -234,7 +235,7 @@ if ($action === 'google_oauth' || $action === 'google_register') {
         
         $counter = 1;
         while (true) {
-            $stmtCheck = $db->prepare("SELECT id FROM users WHERE username = ?");
+            $stmtCheck = $db->prepare("SELECT id FROM kelola__users WHERE username = ?");
             $stmtCheck->execute([$username]);
             if (!$stmtCheck->fetch()) break;
             $username = $baseUsername . rand(100, 999);
@@ -246,12 +247,12 @@ if ($action === 'google_oauth' || $action === 'google_register') {
         $defaultRole = 'anggota';
         $defaultStatus = 'Muzakki';
 
-        $sqlInsert = "INSERT INTO users (username, password, google_id, email, full_name, avatar_url, role, socio_economic_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        $sqlInsert = "INSERT INTO kelola__users (username, password, google_id, email, full_name, avatar_url, role, socio_economic_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         try {
             $stmt = $db->prepare($sqlInsert);
             $stmt->execute([$username, $dummyPassword, $google_id, $email, $full_name, $avatar_url, $defaultRole, $defaultStatus]);
         } catch (Exception $eFall) {
-            $stmt = $db->prepare("INSERT INTO users (username, password, role) VALUES (?, ?, ?)");
+            $stmt = $db->prepare("INSERT INTO kelola__users (username, password, role) VALUES (?, ?, ?)");
             $stmt->execute([$username, $dummyPassword, 'anggota']);
         }
 

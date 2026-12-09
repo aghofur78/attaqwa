@@ -320,7 +320,7 @@ function statistikAksesApp() {
 
         async terminateSession(id) {
             if (!confirm('Akhiri atau hapus log sesi pengguna ini?')) return;
-            const res = await fetch('/attaqwa/api/user_sessions/terminate_session', {
+            const res = await fetch((typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/user_sessions/terminate_session', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ id: id, csrf_token: this.csrfToken })
@@ -333,7 +333,7 @@ function statistikAksesApp() {
 
         async clearOldLogs() {
             if (!confirm('Bersihkan log riwayat akses yang lebih tua dari 30 hari?')) return;
-            const res = await fetch('/attaqwa/api/user_sessions/clear_logs', {
+            const res = await fetch((typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/user_sessions/clear_logs', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ csrf_token: this.csrfToken })

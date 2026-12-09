@@ -1,5 +1,6 @@
 <?php
 $action = $_GET['action'] ?? $urlParts[2] ?? '';
+if (empty($action) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') { $action = 'list'; }
 $db = Database::getInstance();
 $payload = json_decode(file_get_contents('php://input'), true) ?? [];
 
@@ -9,8 +10,8 @@ if ($action === 'list') {
     }
     
     $stmt = $db->query("SELECT a.*, k.nama_kategori 
-                        FROM aset a 
-                        LEFT JOIN kategori_aset k ON a.kategori_id = k.id 
+                        FROM aset__master a 
+                        LEFT JOIN aset__kategori k ON a.kategori_id = k.id 
                         ORDER BY a.id DESC");
     $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
@@ -24,7 +25,7 @@ if ($action === 'get') {
     }
     
     $id = intval($_GET['id'] ?? 0);
-    $stmt = $db->prepare("SELECT * FROM aset WHERE id = ?");
+    $stmt = $db->prepare("SELECT * FROM aset__master WHERE id = ?");
     $stmt->execute([$id]);
     $data = $stmt->fetch(PDO::FETCH_ASSOC);
     
@@ -63,21 +64,21 @@ if ($action === 'save') {
     }
     
     if ($id > 0) {
-        $stmt = $db->prepare("UPDATE aset SET kategori_id = ?, nama_aset = ?, kondisi = ?, lokasi = ?, tanggal_perolehan = ?, harga = ?, keterangan = ? WHERE id = ?");
+        $stmt = $db->prepare("UPDATE aset__master SET kategori_id = ?, nama_aset = ?, kondisi = ?, lokasi = ?, tanggal_perolehan = ?, harga = ?, keterangan = ? WHERE id = ?");
         $stmt->execute([$kategori_id, $nama_aset, $kondisi, $lokasi, $tanggal_perolehan, $harga, $keterangan, $id]);
     } else {
         // Generate nomor aset
-        $stmtKat = $db->prepare("SELECT kode_kategori FROM kategori_aset WHERE id = ?");
+        $stmtKat = $db->prepare("SELECT kode_kategori FROM aset__kategori WHERE id = ?");
         $stmtKat->execute([$kategori_id]);
         $kode_kat = $stmtKat->fetchColumn();
         
-        $stmtLast = $db->prepare("SELECT COUNT(*) FROM aset WHERE kategori_id = ?");
+        $stmtLast = $db->prepare("SELECT COUNT(*) FROM aset__master WHERE kategori_id = ?");
         $stmtLast->execute([$kategori_id]);
         $count = $stmtLast->fetchColumn() + 1;
         
         $nomor_aset = $kode_kat . '-' . str_pad($count, 4, '0', STR_PAD_LEFT);
         
-        $stmt = $db->prepare("INSERT INTO aset (kategori_id, nomor_aset, nama_aset, kondisi, lokasi, tanggal_perolehan, harga, keterangan) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+        $stmt = $db->prepare("INSERT INTO aset__master (kategori_id, nomor_aset, nama_aset, kondisi, lokasi, tanggal_perolehan, harga, keterangan) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
         $stmt->execute([$kategori_id, $nomor_aset, $nama_aset, $kondisi, $lokasi, $tanggal_perolehan, $harga, $keterangan]);
     }
     
@@ -93,7 +94,7 @@ if ($action === 'delete') {
     $id = intval($payload['id'] ?? 0);
     
     if ($id > 0) {
-        $stmt = $db->prepare("DELETE FROM aset WHERE id = ?");
+        $stmt = $db->prepare("DELETE FROM aset__master WHERE id = ?");
         $stmt->execute([$id]);
         echo json_encode(['status' => 'success', 'message' => 'Data berhasil dihapus']);
     } else {

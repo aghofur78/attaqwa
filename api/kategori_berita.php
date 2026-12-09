@@ -1,13 +1,14 @@
 <?php
 // API for Kategori Berita
 $action = $_GET['action'] ?? $urlParts[2] ?? '';
+if (empty($action) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') { $action = 'list'; }
 $db = Database::getInstance();
 
 if ($action === 'list') {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
         http_response_code(405); exit;
     }
-    $stmt = $db->query("SELECT * FROM kategori_berita ORDER BY id DESC");
+    $stmt = $db->query("SELECT * FROM program__berita_kategori ORDER BY id DESC");
     $data = $stmt->fetchAll();
     echo json_encode(['data' => $data]);
     exit;
@@ -40,11 +41,11 @@ if ($action === 'save') {
 
     try {
         if ($id) {
-            $stmt = $db->prepare("UPDATE kategori_berita SET nama_kategori = ?, deskripsi = ? WHERE id = ?");
+            $stmt = $db->prepare("UPDATE program__berita_kategori SET nama_kategori = ?, deskripsi = ? WHERE id = ?");
             $stmt->execute([$nama_kategori, $deskripsi, $id]);
             $msg = "Kategori berhasil diperbarui";
         } else {
-            $stmt = $db->prepare("INSERT INTO kategori_berita (nama_kategori, deskripsi) VALUES (?, ?)");
+            $stmt = $db->prepare("INSERT INTO program__berita_kategori (nama_kategori, deskripsi) VALUES (?, ?)");
             $stmt->execute([$nama_kategori, $deskripsi]);
             $msg = "Kategori berhasil ditambahkan";
         }
@@ -59,7 +60,7 @@ if ($action === 'save') {
 if ($action === 'delete') {
     $id = $payload['id'] ?? 0;
     try {
-        $stmt = $db->prepare("DELETE FROM kategori_berita WHERE id = ?");
+        $stmt = $db->prepare("DELETE FROM program__berita_kategori WHERE id = ?");
         $stmt->execute([$id]);
         echo json_encode(['status' => 'success', 'message' => 'Kategori berhasil dihapus']);
     } catch (Exception $e) {

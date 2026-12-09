@@ -82,7 +82,7 @@ function kategoriApp() {
             this.dtKategori = $('#tableKategori').DataTable({
                 autoWidth: false,
                 ajax: {
-                    url: '/attaqwa/api/keuangan/list_kategori_dana',
+                    url: (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/keuangan/list_kategori_dana',
                     type: 'POST',
                     data: function(d) {
                         d.csrf_token = api.csrfToken;
@@ -118,7 +118,6 @@ function kategoriApp() {
                     }
                 ],
                 order: [[0, 'desc']],
-                language: { url: '/attaqwa/public/js/i18n/id.json' },
                 drawCallback: function() {
                     if (window.lucide) { lucide.createIcons(); }
                 }

@@ -1,6 +1,7 @@
 <?php
 // API for Berita & Publikasi
 $action = $_GET['action'] ?? $urlParts[2] ?? '';
+if (empty($action) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') { $action = 'list'; }
 $db = Database::getInstance();
 
 // Public endpoint for Homepage
@@ -11,9 +12,9 @@ if ($action === 'public_news') {
     }
     
     $stmt = $db->query("SELECT b.id, b.judul, b.konten, b.created_at, b.status, u.username as penulis, k.nama_kategori 
-                        FROM berita b 
-                        LEFT JOIN users u ON b.penulis_id = u.id 
-                        LEFT JOIN kategori_berita k ON b.kategori_id = k.id
+                        FROM program__berita b 
+                        LEFT JOIN kelola__users u ON b.penulis_id = u.id 
+                        LEFT JOIN program__berita_kategori k ON b.kategori_id = k.id
                         WHERE b.status = 'publish'
                         ORDER BY b.created_at DESC LIMIT 6");
     $data = $stmt->fetchAll();
@@ -63,9 +64,9 @@ if ($action === 'list') {
     }
 
     $stmt = $db->prepare("SELECT b.id, b.judul, b.created_at, b.status, b.penulis_id, u.username as penulis, k.nama_kategori as kategori
-                          FROM berita b 
-                          LEFT JOIN users u ON b.penulis_id = u.id
-                          LEFT JOIN kategori_berita k ON b.kategori_id = k.id
+                          FROM program__berita b 
+                          LEFT JOIN kelola__users u ON b.penulis_id = u.id
+                          LEFT JOIN program__berita_kategori k ON b.kategori_id = k.id
                           $whereSql
                           ORDER BY b.created_at DESC");
     $stmt->execute($params);
@@ -77,7 +78,7 @@ if ($action === 'list') {
 
 if ($action === 'get') {
     $id = $_GET['id'] ?? 0;
-    $stmt = $db->prepare("SELECT * FROM berita WHERE id = ?");
+    $stmt = $db->prepare("SELECT * FROM program__berita WHERE id = ?");
     $stmt->execute([$id]);
     $data = $stmt->fetch();
     
@@ -139,7 +140,7 @@ if ($action === 'save') {
     }
 
     if ($id && in_array($role, ['bph', 'divisi', 'anggota'])) {
-        $checkStmt = $db->prepare("SELECT penulis_id FROM berita WHERE id = ?");
+        $checkStmt = $db->prepare("SELECT penulis_id FROM program__berita WHERE id = ?");
         $checkStmt->execute([$id]);
         $owner = $checkStmt->fetchColumn();
         if ($owner != $user_id) {
@@ -157,11 +158,11 @@ if ($action === 'save') {
 
     try {
         if ($id) {
-            $stmt = $db->prepare("UPDATE berita SET judul = ?, konten = ?, kategori_id = ?, status = ?, penulis_id = ?, created_at = ? WHERE id = ?");
+            $stmt = $db->prepare("UPDATE program__berita SET judul = ?, konten = ?, kategori_id = ?, status = ?, penulis_id = ?, created_at = ? WHERE id = ?");
             $stmt->execute([$judul, $konten, $kategori_id, $status, $penulis_id, $created_at, $id]);
             $msg = "Berita berhasil diperbarui";
         } else {
-            $stmt = $db->prepare("INSERT INTO berita (judul, konten, kategori_id, status, penulis_id, created_at) VALUES (?, ?, ?, ?, ?, ?)");
+            $stmt = $db->prepare("INSERT INTO program__berita (judul, konten, kategori_id, status, penulis_id, created_at) VALUES (?, ?, ?, ?, ?, ?)");
             $stmt->execute([$judul, $konten, $kategori_id, $status, $penulis_id, $created_at]);
             $msg = "Berita berhasil dipublikasikan";
         }
@@ -187,7 +188,7 @@ if ($action === 'delete') {
     $id = $payload['id'] ?? 0;
     
     if ($id && in_array($role, ['bph', 'divisi', 'anggota'])) {
-        $checkStmt = $db->prepare("SELECT penulis_id FROM berita WHERE id = ?");
+        $checkStmt = $db->prepare("SELECT penulis_id FROM program__berita WHERE id = ?");
         $checkStmt->execute([$id]);
         $owner = $checkStmt->fetchColumn();
         if ($owner != $user_id) {
@@ -198,7 +199,7 @@ if ($action === 'delete') {
     }
     
     try {
-        $stmt = $db->prepare("DELETE FROM berita WHERE id = ?");
+        $stmt = $db->prepare("DELETE FROM program__berita WHERE id = ?");
         $stmt->execute([$id]);
         echo json_encode(['status' => 'success', 'message' => 'Berita berhasil dihapus']);
     } catch (Exception $e) {

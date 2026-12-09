@@ -1,6 +1,7 @@
 <?php
 // API for Persuratan
 $action = $_GET['action'] ?? $urlParts[2] ?? '';
+if (empty($action) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') { $action = 'list'; }
 $db = Database::getInstance();
 
 $periode_id = $_SESSION['filter_periode_id'] ?? null;
@@ -43,7 +44,7 @@ function handleUpload($fileArray, $targetDir) {
 if ($action === 'list_masuk') {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') { http_response_code(405); exit; }
     
-    $stmt = $db->prepare("SELECT * FROM surat_masuk WHERE periode_id = ? ORDER BY id DESC");
+    $stmt = $db->prepare("SELECT * FROM persuratan__masuk WHERE periode_id = ? ORDER BY id DESC");
     $stmt->execute([$periode_id]);
     echo json_encode(['data' => $stmt->fetchAll()]);
     exit;
@@ -52,7 +53,7 @@ if ($action === 'list_masuk') {
 if ($action === 'list_keluar') {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') { http_response_code(405); exit; }
     
-    $stmt = $db->prepare("SELECT * FROM surat_keluar WHERE periode_id = ? ORDER BY id DESC");
+    $stmt = $db->prepare("SELECT * FROM persuratan__keluar WHERE periode_id = ? ORDER BY id DESC");
     $stmt->execute([$periode_id]);
     echo json_encode(['data' => $stmt->fetchAll()]);
     exit;
@@ -99,16 +100,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($action, ['save_masuk', 's
             if ($id) {
                 // Update
                 if ($filename) {
-                    $stmt = $db->prepare("UPDATE surat_masuk SET nomor_surat=?, tanggal_surat=?, tanggal_terima=?, pengirim=?, perihal=?, file_lampiran=? WHERE id=?");
+                    $stmt = $db->prepare("UPDATE persuratan__masuk SET nomor_surat=?, tanggal_surat=?, tanggal_terima=?, pengirim=?, perihal=?, file_lampiran=? WHERE id=?");
                     $stmt->execute([$nomor, $tgl_surat, $tgl_terima, $pengirim, $perihal, $filename, $id]);
                 } else {
-                    $stmt = $db->prepare("UPDATE surat_masuk SET nomor_surat=?, tanggal_surat=?, tanggal_terima=?, pengirim=?, perihal=? WHERE id=?");
+                    $stmt = $db->prepare("UPDATE persuratan__masuk SET nomor_surat=?, tanggal_surat=?, tanggal_terima=?, pengirim=?, perihal=? WHERE id=?");
                     $stmt->execute([$nomor, $tgl_surat, $tgl_terima, $pengirim, $perihal, $id]);
                 }
                 $msg = "Surat Masuk diperbarui";
             } else {
                 // Insert
-                $stmt = $db->prepare("INSERT INTO surat_masuk (periode_id, nomor_surat, tanggal_surat, tanggal_terima, pengirim, perihal, file_lampiran) VALUES (?, ?, ?, ?, ?, ?, ?)");
+                $stmt = $db->prepare("INSERT INTO persuratan__masuk (periode_id, nomor_surat, tanggal_surat, tanggal_terima, pengirim, perihal, file_lampiran) VALUES (?, ?, ?, ?, ?, ?, ?)");
                 $stmt->execute([$periode_id, $nomor, $tgl_surat, $tgl_terima, $pengirim, $perihal, $filename]);
                 $msg = "Surat Masuk ditambahkan";
             }
@@ -138,16 +139,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($action, ['save_masuk', 's
             if ($id) {
                 // Update
                 if ($filename) {
-                    $stmt = $db->prepare("UPDATE surat_keluar SET nomor_surat=?, tanggal_surat=?, tujuan=?, perihal=?, jenis_surat=?, file_lampiran=?, isi_arsip=? WHERE id=?");
+                    $stmt = $db->prepare("UPDATE persuratan__keluar SET nomor_surat=?, tanggal_surat=?, tujuan=?, perihal=?, jenis_surat=?, file_lampiran=?, isi_arsip=? WHERE id=?");
                     $stmt->execute([$nomor, $tgl_surat, $tujuan, $perihal, $jenis_surat, $filename, $isi_arsip, $id]);
                 } else {
-                    $stmt = $db->prepare("UPDATE surat_keluar SET nomor_surat=?, tanggal_surat=?, tujuan=?, perihal=?, jenis_surat=?, isi_arsip=? WHERE id=?");
+                    $stmt = $db->prepare("UPDATE persuratan__keluar SET nomor_surat=?, tanggal_surat=?, tujuan=?, perihal=?, jenis_surat=?, isi_arsip=? WHERE id=?");
                     $stmt->execute([$nomor, $tgl_surat, $tujuan, $perihal, $jenis_surat, $isi_arsip, $id]);
                 }
                 $msg = "Surat Keluar diperbarui";
             } else {
                 // Insert
-                $stmt = $db->prepare("INSERT INTO surat_keluar (periode_id, nomor_surat, tanggal_surat, tujuan, perihal, jenis_surat, file_lampiran, isi_arsip) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+                $stmt = $db->prepare("INSERT INTO persuratan__keluar (periode_id, nomor_surat, tanggal_surat, tujuan, perihal, jenis_surat, file_lampiran, isi_arsip) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
                 $stmt->execute([$periode_id, $nomor, $tgl_surat, $tujuan, $perihal, $jenis_surat, $filename, $isi_arsip]);
                 $msg = "Surat Keluar ditambahkan";
             }
@@ -162,7 +163,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($action, ['save_masuk', 's
     if ($action === 'delete_masuk') {
         $id = $_POST['id'] ?? 0;
         try {
-            $stmt = $db->prepare("DELETE FROM surat_masuk WHERE id = ?");
+            $stmt = $db->prepare("DELETE FROM persuratan__masuk WHERE id = ?");
             $stmt->execute([$id]);
             echo json_encode(['status' => 'success', 'message' => 'Dihapus']);
         } catch (Exception $e) {
@@ -175,7 +176,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($action, ['save_masuk', 's
     if ($action === 'delete_keluar') {
         $id = $_POST['id'] ?? 0;
         try {
-            $stmt = $db->prepare("DELETE FROM surat_keluar WHERE id = ?");
+            $stmt = $db->prepare("DELETE FROM persuratan__keluar WHERE id = ?");
             $stmt->execute([$id]);
             echo json_encode(['status' => 'success', 'message' => 'Dihapus']);
         } catch (Exception $e) {

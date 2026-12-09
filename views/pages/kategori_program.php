@@ -110,7 +110,7 @@
             initDataTable() {
                 kategoriProgramTable = $('#kategoriProgramTable').DataTable({
                     ajax: {
-                        url: '/attaqwa/api/kategori_program/list',
+                        url: (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/kategori_program/list',
                         dataSrc: 'data'
                     },
                     columns: [
@@ -134,7 +134,6 @@
                             }
                         }
                     ],
-                    language: { url: '/attaqwa/public/js/i18n/id.json' },
                     drawCallback: function() { lucide.createIcons(); }
                 });
             },

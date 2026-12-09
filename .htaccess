@@ -1,4 +1,74 @@
-RewriteEngine On
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^(.*)$ index.php?url=$1 [QSA,L]
+# ==============================================================================
+# 1. ATURAN ROUTING DYNAMIC (FRONT CONTROLLER)
+# ==============================================================================
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Jangan rewrite jika file atau folder fisik nyata (gambar, CSS, JS, dll)
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Jangan rewrite index.php sendiri
+    RewriteRule ^index\.php$ - [L]
+
+    # Arahkan semua permintaan URL sisanya ke index.php (path relatif)
+    # Tanpa RewriteBase → otomatis sesuai subfolder (localhost) atau root (hosting)
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# ==============================================================================
+# 2. PENGAMANAN URL & BLOKIR SERANGAN UMUM
+# ==============================================================================
+<IfModule mod_rewrite.c>
+    # Blokir percobaan SQL Injection dan karakter aneh pada URL (Query String)
+    RewriteCond %{QUERY_STRING} (eval\(|%27|%22|%3C|%3E|concat|union|select|insert|cast|set|declare|drop|md5) [NC,OR]
+
+    # Blokir Scripting / Malicious Injection di URI
+    RewriteCond %{REQUEST_URI} (base64_encode|GLOBALS|_REQUEST) [NC,OR]
+
+    # Blokir Directory Traversal (akses folder induk dengan ../)
+    RewriteCond %{QUERY_STRING} (\.\./|\.\.) [NC,OR]
+
+    # Blokir eksekusi file PHP berbahaya via URL parameter
+    RewriteCond %{QUERY_STRING} (http|https|ftp):/ [NC]
+
+    # Berikan status 403 Forbidden untuk semua pola berbahaya di atas
+    RewriteRule ^ - [F,L]
+</IfModule>
+
+# ==============================================================================
+# 3. PERLINDUNGAN FILE SENSITIF & DIREKTORI
+# ==============================================================================
+# Sembunyikan daftar isi folder jika tidak ada file index
+Options -Indexes -MultiViews
+
+# Matikan Server Signature (Mencegah kebocoran versi server)
+ServerSignature Off
+
+# Blokir akses langsung ke file konfigurasi dan sensitif (.env, .git, .htaccess, log, dll)
+<FilesMatch "^\.|\.(env|log|ini|sh|sql|bak|config|json)$">
+    Require all denied
+</FilesMatch>
+
+# ==============================================================================
+# 4. SECURITY HEADERS (PERLINDUNGAN BROWSER)
+# ==============================================================================
+<IfModule mod_headers.c>
+    # Mencegah website di-frame oleh situs lain (Mencegah Clickjacking)
+    Header set X-Frame-Options "SAMEORIGIN"
+
+    # Mencegah browser menebak MIME-type file (Mencegah MIME-sniffing)
+    Header set X-Content-Type-Options "nosniff"
+
+    # Mengaktifkan filter XSS di browser lama
+    Header set X-XSS-Protection "1; mode=block"
+
+    # Membatasi rujukan HTTP Referrer untuk privasi
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# ==============================================================================
+# 5. ENCODING DEFAULT
+# ==============================================================================
+AddDefaultCharset UTF-8

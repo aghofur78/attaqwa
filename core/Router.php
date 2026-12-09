@@ -5,13 +5,19 @@ class Router {
         $url = filter_var($url, FILTER_SANITIZE_URL);
         $urlWithoutQuery = explode('?', $url)[0];
         $urlParts = explode('/', $urlWithoutQuery);
-
-        $controller = !empty($urlParts[0]) ? $urlParts[0] : 'home';
+        $moduleList = ['kelola', 'keuangan', 'aset', 'program', 'persuratan', 'ketakmiran', 'kepanitiaan', 'tpq'];
+        if (!empty($urlParts[0]) && in_array($urlParts[0], $moduleList) && !empty($urlParts[1])) {
+            $controller = $urlParts[1];
+            $currentModuleDir = $urlParts[0];
+        } else {
+            $controller = (!empty($urlParts[0]) && $urlParts[0] !== 'index.php' && $urlParts[0] !== 'index') ? $urlParts[0] : 'home';
+            $currentModuleDir = '';
+        }
         
         // Load Global Settings and Period Filters
         try {
             $db = Database::getInstance();
-            $stmt = $db->query("SELECT setting_key, setting_value FROM settings");
+            $stmt = $db->query("SELECT setting_key, setting_value FROM kelola__settings");
             $GLOBALS['app_settings'] = [];
             while ($row = $stmt->fetch()) {
                 $GLOBALS['app_settings'][$row['setting_key']] = $row['setting_value'];
@@ -19,15 +25,15 @@ class Router {
             
             // Load global periods for the filter
             $db = Database::getInstance();
-            $stmt = $db->query("SELECT * FROM periode_kepengurusan ORDER BY tanggal_mulai DESC");
+            $stmt = $db->query("SELECT * FROM kelola__periode ORDER BY tanggal_mulai DESC");
             $all_periods = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             if (empty($all_periods)) {
                 // Insert a default period if empty so UI doesn't break
-                $stmt = $db->prepare("INSERT INTO periode_kepengurusan (nama_periode, tanggal_mulai, tanggal_selesai, status) VALUES (?, ?, ?, ?)");
+                $stmt = $db->prepare("INSERT INTO kelola__periode (nama_periode, tanggal_mulai, tanggal_selesai, status) VALUES (?, ?, ?, ?)");
                 $stmt->execute(['Periode Default ' . date('Y'), date('Y').'-01-01', (date('Y')+4).'-12-31', 'berjalan']);
                 
-                $stmt = $db->query("SELECT * FROM periode_kepengurusan ORDER BY tanggal_mulai DESC");
+                $stmt = $db->query("SELECT * FROM kelola__periode ORDER BY tanggal_mulai DESC");
                 $all_periods = $stmt->fetchAll(PDO::FETCH_ASSOC);
             }
             
@@ -54,9 +60,15 @@ class Router {
 
         // Handle API routes separately
         if ($controller === 'api') {
+            if (!headers_sent()) {
+                header('Content-Type: application/json; charset=utf-8');
+            }
+            ini_set('display_errors', '0');
+            error_reporting(E_ALL & ~E_NOTICE & ~E_WARNING & ~E_DEPRECATED);
+
             $apiModule = $urlParts[1] ?? '';
             
-            $validApis = ['auth', 'program', 'berita', 'kategori_berita', 'periode', 'settings', 'persuratan', 'set_filter', 'dashboard', 'organ', 'notifications', 'kategori_aset', 'aset', 'kategori_program', 'dokumen', 'users', 'roles', 'keuangan', 'laporan', 'kategori_dana', 'pengurus', 'media', 'kepanitiaan', 'user_sessions'];
+            $validApis = ['auth', 'program', 'berita', 'kategori_berita', 'periode', 'settings', 'persuratan', 'set_filter', 'dashboard', 'organ', 'notifications', 'kategori_aset', 'aset', 'kategori_program', 'dokumen', 'users', 'roles', 'keuangan', 'laporan', 'kategori_dana', 'pengurus', 'media', 'kepanitiaan', 'ketakmiran', 'user_sessions', 'tpq'];
             
             if (in_array($apiModule, $validApis)) {
                 require_once "api/{$apiModule}.php";
@@ -70,6 +82,7 @@ class Router {
         $validRoutes = [
             'dashboard' => 'dashboard.php',
             'login' => 'login.php',
+            'register' => 'register.php',
             'page' => 'page.php',
             'halaman' => 'halaman.php',
             'jamaah' => 'jamaah.php',
@@ -101,14 +114,18 @@ class Router {
             'divisi_laporan' => 'divisi_laporan.php',
             'kepanitiaan' => 'kepanitiaan.php',
             'kepanitiaan_publik' => 'kepanitiaan_publik.php',
+            'ketakmiran' => 'ketakmiran.php',
+            'ketakmiran_publik' => 'ketakmiran_publik.php',
+            'tpq' => 'tpq.php',
+            'tpq_publik' => 'tpq_publik.php',
             'statistik_akses' => 'statistik_akses.php'
         ];
 
         // Public Routes
-        $public_routes = ['home', 'login', 'register', 'page', 'jamaah', 'program_kerja', 'kepanitiaan_publik'];
+        $public_routes = ['home', 'login', 'register', 'page', 'jamaah', 'program_kerja', 'kepanitiaan_publik', 'ketakmiran_publik', 'tpq_publik'];
         
         // Private Routes
-        $private_routes = ['dashboard', 'halaman', 'berita', 'kategori_berita', 'pembina', 'pengurus', 'pengawas', 'settings', 'periode', 'surat_masuk', 'surat_keluar', 'pembuatan_surat', 'aset', 'kategori_aset', 'program', 'kategori_program', 'dokumen_ad_art', 'dokumen_buku_besar', 'dokumen_sop', 'users', 'roles', 'keuangan', 'laporan', 'kategori_dana', 'pembina_agenda', 'pembina_rapat', 'pengawas_konsultasi', 'pengawas_catatan', 'bph_rapat', 'bph_anggaran', 'divisi_anggaran', 'divisi_laporan', 'statistik_akses', 'kepanitiaan'];
+        $private_routes = ['dashboard', 'halaman', 'berita', 'kategori_berita', 'pembina', 'pengurus', 'pengawas', 'settings', 'periode', 'surat_masuk', 'surat_keluar', 'pembuatan_surat', 'aset', 'kategori_aset', 'program', 'kategori_program', 'dokumen_ad_art', 'dokumen_buku_besar', 'dokumen_sop', 'users', 'roles', 'keuangan', 'laporan', 'kategori_dana', 'pembina_agenda', 'pembina_rapat', 'pengawas_konsultasi', 'pengawas_catatan', 'bph_rapat', 'bph_anggaran', 'divisi_anggaran', 'divisi_laporan', 'statistik_akses', 'kepanitiaan', 'ketakmiran', 'tpq'];
         
         // Check Authentication & Session Inactivity Timeout
         $isLoggedIn = isset($_SESSION['user_id']);
@@ -136,7 +153,7 @@ class Router {
                         exit;
                     }
 
-                    header("Location: /attaqwa/login?expired=1");
+                    header("Location: " . BASE_URL . "/login?expired=1");
                     exit;
                 }
             }
@@ -145,7 +162,7 @@ class Router {
         }
 
         if (in_array($controller, $private_routes) && !$isLoggedIn) {
-            header("Location: /attaqwa/login");
+            header("Location: " . BASE_URL . "/login");
             exit;
         }
 
@@ -158,7 +175,7 @@ class Router {
                     'berita', 'halaman', 'kategori_berita', 'program', 'kategori_program',
                     'aset', 'kategori_aset', 'keuangan', 'kategori_dana', 'laporan',
                     'persuratan', 'surat_masuk', 'surat_keluar', 'pembuatan_surat',
-                    'pengaturan', 'users', 'roles', 'periode', 'settings', 'kepanitiaan'
+                    'pengaturan', 'users', 'roles', 'periode', 'settings', 'kepanitiaan', 'ketakmiran', 'tpq'
                 ];
                 foreach ($allKeys as $k) {
                     $_SESSION['permissions'][$k . '_view'] = true;
@@ -166,7 +183,7 @@ class Router {
                 }
             } else {
                 $db = Database::getInstance();
-                $stmtRole = $db->prepare("SELECT permissions FROM roles WHERE LOWER(role_name) = LOWER(?)");
+                $stmtRole = $db->prepare("SELECT permissions FROM kelola__roles WHERE LOWER(role_name) = LOWER(?)");
                 $stmtRole->execute([$userRole]);
                 $roleData = $stmtRole->fetch();
                 if ($roleData && !empty($roleData['permissions'])) {
@@ -180,13 +197,13 @@ class Router {
         // Allow all logged-in users (including Jamaah & Anggota) to access users controller to edit their own profile
         if (in_array($controller, $private_routes) && $controller !== 'dashboard' && $controller !== 'users') {
             if (!Security::hasPermission($controller, 'view')) {
-                header("Location: /attaqwa/users?edit_self=1");
+                header("Location: " . BASE_URL . "/users?edit_self=1");
                 exit;
             }
         }
 
         if (($controller === 'login' || $controller === 'register') && $isLoggedIn) {
-            header("Location: /attaqwa/dashboard");
+            header("Location: " . BASE_URL . "/dashboard");
             exit;
         }
 
@@ -198,13 +215,16 @@ class Router {
             $_SESSION['captcha_answer'] = $num1 + $num2;
         }
 
-        $validPages = ['dashboard', 'program', 'program_kerja', 'keuangan', 'berita', 'kategori_berita', 'users', 'roles', 'settings', 'periode', 'pembina', 'pengurus', 'pengawas', 'aset', 'kategori_aset', 'laporan', 'kategori_dana', 'kepanitiaan', 'kepanitiaan_publik'];
-        
-        if (in_array($controller, $validPages)) {
-            $viewFile = "views/pages/{$controller}.php";
-            $activeOrgan = $controller; 
-        } else {
-            $viewFile = "views/pages/{$controller}.php";
+        $viewFile = "views/pages/{$controller}.php";
+        if (!empty($currentModuleDir) && file_exists("views/pages/{$currentModuleDir}/{$controller}.php")) {
+            $viewFile = "views/pages/{$currentModuleDir}/{$controller}.php";
+        } elseif (!file_exists($viewFile)) {
+            foreach ($moduleList as $mod) {
+                if (file_exists("views/pages/{$mod}/{$controller}.php")) {
+                    $viewFile = "views/pages/{$mod}/{$controller}.php";
+                    break;
+                }
+            }
         }
         
         if (file_exists($viewFile)) {
@@ -232,7 +252,7 @@ class Router {
         $action = !empty($urlParts[2]) ? $urlParts[2] : '';
 
         // Authentication for API (except auth endpoints & public endpoints)
-        $isPublicGet = ($apiFile === 'kepanitiaan' && $_SERVER['REQUEST_METHOD'] === 'GET');
+        $isPublicGet = (($apiFile === 'kepanitiaan' || $apiFile === 'ketakmiran' || $apiFile === 'tpq') && $_SERVER['REQUEST_METHOD'] === 'GET');
         if ($apiFile !== 'auth' && empty($_SESSION['user_id']) && $action !== 'public_stats' && $action !== 'public_news' && !$isPublicGet) {
             http_response_code(401);
             echo json_encode(['status' => 'error', 'message' => 'Unauthorized']);

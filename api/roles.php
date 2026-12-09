@@ -1,5 +1,6 @@
 <?php
 $action = $_GET['action'] ?? $urlParts[2] ?? '';
+if (empty($action) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') { $action = 'list'; }
 $db = Database::getInstance();
 
 if ($action === 'list') {
@@ -13,7 +14,7 @@ if ($action === 'list') {
         exit;
     }
     
-    $stmt = $db->query("SELECT * FROM roles ORDER BY id ASC");
+    $stmt = $db->query("SELECT * FROM kelola__roles ORDER BY id ASC");
     $data = $stmt->fetchAll();
 
     echo json_encode(['data' => $data]);
@@ -27,7 +28,7 @@ if ($action === 'get') {
         exit;
     }
     $id = $_GET['id'] ?? 0;
-    $stmt = $db->prepare("SELECT * FROM roles WHERE id = ?");
+    $stmt = $db->prepare("SELECT * FROM kelola__roles WHERE id = ?");
     $stmt->execute([$id]);
     $data = $stmt->fetch();
     
@@ -82,11 +83,11 @@ if ($action === 'save') {
 
     try {
         if ($id) {
-            $stmt = $db->prepare("UPDATE roles SET role_name = ?, description = ?, permissions = ? WHERE id = ?");
+            $stmt = $db->prepare("UPDATE kelola__roles SET role_name = ?, description = ?, permissions = ? WHERE id = ?");
             $stmt->execute([$role_name, $description, $permissionsJson, $id]);
             $msg = "Role berhasil diperbarui";
         } else {
-            $stmt = $db->prepare("INSERT INTO roles (role_name, description, permissions) VALUES (?, ?, ?)");
+            $stmt = $db->prepare("INSERT INTO kelola__roles (role_name, description, permissions) VALUES (?, ?, ?)");
             $stmt->execute([$role_name, $description, $permissionsJson]);
             $msg = "Role berhasil ditambahkan";
         }
@@ -110,7 +111,7 @@ if ($action === 'delete') {
     // To be safe, we can just delete it.
     
     try {
-        $stmt = $db->prepare("DELETE FROM roles WHERE id = ?");
+        $stmt = $db->prepare("DELETE FROM kelola__roles WHERE id = ?");
         $stmt->execute([$id]);
         echo json_encode(['status' => 'success', 'message' => 'Role berhasil dihapus']);
     } catch (Exception $e) {

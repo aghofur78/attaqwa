@@ -13,53 +13,43 @@ $user_id = $_SESSION['user_id'] ?? 1;
 // -------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
-    // 1. List Kepanitiaan (Primary Source: `program` table)
+    // 1. List Kepanitiaan (Primary Source: `kepanitiaan__master` table)
     if ($action === 'list') {
         $status = $_GET['status'] ?? null;
         $where = [];
         $params = [];
 
         if (!empty($status)) {
-            $where[] = "p.status = ?";
+            $where[] = "k.status = ?";
             $params[] = $status;
         }
 
         $whereSql = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
         $stmt = $db->prepare("SELECT 
-            p.id, 
-            p.nama_program as nama_kepanitiaan,
-            LOWER(REPLACE(REPLACE(p.nama_program, ' ', '-'), '/', '-')) as slug,
-            p.keterangan as deskripsi,
-            p.anggaran as target_anggaran,
+            k.id, 
+            k.program_id,
+            k.nama_kepanitiaan,
+            k.slug,
+            COALESCE(NULLIF(k.deskripsi, ''), p.keterangan, '') as deskripsi,
+            p.keterangan as deskripsi_program,
+            COALESCE(NULLIF(k.target_anggaran, 0), p.anggaran, 0) as target_anggaran,
             COALESCE(k.petty_cash_limit, 5000000) as petty_cash_limit,
-            p.status,
-            p.tanggal_pelaksanaan as tanggal_mulai,
-            p.tanggal_pelaksanaan as tanggal_selesai,
-            p.created_at,
-            (SELECT COUNT(*) FROM panitia_susunan ps WHERE ps.kepanitiaan_id = p.id) as total_panitia,
-            (SELECT COALESCE(SUM(nominal),0) FROM panitia_keuangan pk WHERE pk.kepanitiaan_id = p.id AND pk.tipe = 'pemasukan') as total_pemasukan,
-            (SELECT COALESCE(SUM(nominal),0) FROM panitia_keuangan pk WHERE pk.kepanitiaan_id = p.id AND pk.tipe = 'pengeluaran') as total_pengeluaran,
-            (SELECT COALESCE(SUM(nominal),0) FROM panitia_keuangan pk WHERE pk.kepanitiaan_id = p.id AND pk.tipe = 'pengeluaran' AND pk.sumber_jenis = 'petty_cash') as total_petty_cash
-            FROM program p 
-            LEFT JOIN kepanitiaan k ON k.id = p.id OR k.nama_kepanitiaan = p.nama_program
+            COALESCE(NULLIF(k.status, ''), p.status, 'rencana') as status,
+            p.status as status_program,
+            COALESCE(NULLIF(k.tanggal_mulai, '0000-00-00'), p.tanggal_pelaksanaan) as tanggal_mulai,
+            k.tanggal_selesai,
+            p.tanggal_pelaksanaan as tanggal_program,
+            k.created_at,
+            (SELECT COUNT(*) FROM kepanitiaan__susunan ps WHERE ps.kepanitiaan_id = k.id) as total_panitia,
+            (SELECT COALESCE(SUM(nominal),0) FROM kepanitiaan__keuangan pk WHERE pk.kepanitiaan_id = k.id AND pk.tipe = 'pemasukan') as total_pemasukan,
+            (SELECT COALESCE(SUM(nominal),0) FROM kepanitiaan__keuangan pk WHERE pk.kepanitiaan_id = k.id AND pk.tipe = 'pengeluaran') as total_pengeluaran,
+            (SELECT COALESCE(SUM(nominal),0) FROM kepanitiaan__keuangan pk WHERE pk.kepanitiaan_id = k.id AND pk.tipe = 'pengeluaran' AND pk.sumber_jenis = 'petty_cash') as total_petty_cash
+            FROM kepanitiaan__master k
+            LEFT JOIN program__master p ON k.program_id = p.id OR (k.program_id IS NULL AND k.id = p.id)
             $whereSql 
-            ORDER BY p.id DESC");
+            ORDER BY k.id DESC");
         $stmt->execute($params);
         $data = $stmt->fetchAll();
-
-        // Fallback to legacy kepanitiaan table if program table is empty
-        if (empty($data)) {
-            $whereLegacy = !empty($status) ? "WHERE k.status = '$status'" : "";
-            $stmtLegacy = $db->query("SELECT k.*, 
-                (SELECT COUNT(*) FROM panitia_susunan ps WHERE ps.kepanitiaan_id = k.id) as total_panitia,
-                (SELECT COALESCE(SUM(nominal),0) FROM panitia_keuangan pk WHERE pk.kepanitiaan_id = k.id AND pk.tipe = 'pemasukan') as total_pemasukan,
-                (SELECT COALESCE(SUM(nominal),0) FROM panitia_keuangan pk WHERE pk.kepanitiaan_id = k.id AND pk.tipe = 'pengeluaran') as total_pengeluaran,
-                (SELECT COALESCE(SUM(nominal),0) FROM panitia_keuangan pk WHERE pk.kepanitiaan_id = k.id AND pk.tipe = 'pengeluaran' AND pk.sumber_jenis = 'petty_cash') as total_petty_cash
-                FROM kepanitiaan k 
-                $whereLegacy 
-                ORDER BY k.created_at DESC");
-            $data = $stmtLegacy->fetchAll();
-        }
 
         // Calculate sisa petty cash limit & saldo kas for each
         foreach ($data as &$item) {
@@ -76,66 +66,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $id = intval($_GET['id'] ?? 0);
         $slug = trim($_GET['slug'] ?? '');
 
-        // Query program table first
         if ($id > 0) {
-            $stmt = $db->prepare("SELECT 
-                p.id, 
-                p.nama_program as nama_kepanitiaan,
-                LOWER(REPLACE(REPLACE(p.nama_program, ' ', '-'), '/', '-')) as slug,
-                p.keterangan as deskripsi,
-                p.anggaran as target_anggaran,
-                COALESCE(k.petty_cash_limit, 5000000) as petty_cash_limit,
-                p.status,
-                p.tanggal_pelaksanaan as tanggal_mulai,
-                p.tanggal_pelaksanaan as tanggal_selesai,
-                p.created_at
-                FROM program p 
-                LEFT JOIN kepanitiaan k ON k.id = p.id OR k.nama_kepanitiaan = p.nama_program
-                WHERE p.id = ?");
+            $stmt = $db->prepare("SELECT k.*, 
+                COALESCE(NULLIF(k.deskripsi, ''), p.keterangan, '') as deskripsi,
+                p.keterangan as deskripsi_program, 
+                p.tanggal_pelaksanaan as tanggal_program, 
+                COALESCE(NULLIF(k.status, ''), p.status, 'rencana') as status,
+                p.status as status_program 
+                FROM kepanitiaan__master k 
+                LEFT JOIN program__master p ON k.program_id = p.id OR (k.program_id IS NULL AND k.id = p.id) 
+                WHERE k.id = ?");
             $stmt->execute([$id]);
         } else {
-            $stmt = $db->prepare("SELECT 
-                p.id, 
-                p.nama_program as nama_kepanitiaan,
-                LOWER(REPLACE(REPLACE(p.nama_program, ' ', '-'), '/', '-')) as slug,
-                p.keterangan as deskripsi,
-                p.anggaran as target_anggaran,
-                COALESCE(k.petty_cash_limit, 5000000) as petty_cash_limit,
-                p.status,
-                p.tanggal_pelaksanaan as tanggal_mulai,
-                p.tanggal_pelaksanaan as tanggal_selesai,
-                p.created_at
-                FROM program p 
-                LEFT JOIN kepanitiaan k ON k.id = p.id OR k.nama_kepanitiaan = p.nama_program
-                WHERE LOWER(REPLACE(REPLACE(p.nama_program, ' ', '-'), '/', '-')) = ?");
+            $stmt = $db->prepare("SELECT k.*, 
+                COALESCE(NULLIF(k.deskripsi, ''), p.keterangan, '') as deskripsi,
+                p.keterangan as deskripsi_program, 
+                p.tanggal_pelaksanaan as tanggal_program, 
+                COALESCE(NULLIF(k.status, ''), p.status, 'rencana') as status,
+                p.status as status_program 
+                FROM kepanitiaan__master k 
+                LEFT JOIN program__master p ON k.program_id = p.id OR (k.program_id IS NULL AND k.id = p.id) 
+                WHERE k.slug = ?");
             $stmt->execute([$slug]);
         }
 
         $panitia = $stmt->fetch();
-        if (!$panitia) {
-            // Fallback to legacy kepanitiaan table
-            if ($id > 0) {
-                $stmtLegacy = $db->prepare("SELECT * FROM kepanitiaan WHERE id = ?");
-                $stmtLegacy->execute([$id]);
-            } else {
-                $stmtLegacy = $db->prepare("SELECT * FROM kepanitiaan WHERE slug = ?");
-                $stmtLegacy->execute([$slug]);
-            }
-            $panitia = $stmtLegacy->fetch();
-        }
 
         if (!$panitia) {
             http_response_code(404);
-            echo json_encode(['status' => 'error', 'message' => 'Kepanitiaan / Program tidak ditemukan']);
+            echo json_encode(['status' => 'error', 'message' => 'Kepanitiaan tidak ditemukan']);
             exit;
         }
 
         $kId = $panitia['id'];
 
         // Susunan Panitia & User Data
-        $stmtSusunan = $db->prepare("SELECT ps.*, u.username, u.full_name, u.email, u.phone, u.role as role_utama 
-            FROM panitia_susunan ps 
-            JOIN users u ON ps.user_id = u.id 
+        $stmtSusunan = $db->prepare("SELECT ps.*, u.username, u.full_name, u.email, u.phone_number as phone, u.role as role_utama 
+            FROM kepanitiaan__susunan ps 
+            JOIN kelola__users u ON ps.user_id = u.id 
             WHERE ps.kepanitiaan_id = ? 
             ORDER BY FIELD(ps.jabatan, 'Ketua Panitia', 'Ketua', 'Wakil Ketua', 'Sekretaris', 'Bendahara'), ps.created_at ASC");
         $stmtSusunan->execute([$kId]);
@@ -143,8 +111,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
         // Alur Kerja & Tasks
         $stmtAlur = $db->prepare("SELECT ak.*, u.full_name as pj_name 
-            FROM panitia_alur_kerja ak 
-            LEFT JOIN users u ON ak.penanggung_jawab_id = u.id 
+            FROM kepanitiaan__alur_kerja ak 
+            LEFT JOIN kelola__users u ON ak.penanggung_jawab_id = u.id 
             WHERE ak.kepanitiaan_id = ? 
             ORDER BY FIELD(ak.tahapan, 'persiapan', 'pelaksanaan', 'pasca_kegiatan'), ak.tenggat_waktu ASC");
         $stmtAlur->execute([$kId]);
@@ -152,9 +120,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
         // Rapat & Notulensi
         $stmtRapat = $db->prepare("SELECT pr.*, u1.full_name as pimpinan_name, u2.full_name as notulis_name 
-            FROM panitia_rapat pr 
-            LEFT JOIN users u1 ON pr.pimpinan_rapat_id = u1.id 
-            LEFT JOIN users u2 ON pr.notulis_id = u2.id 
+            FROM kepanitiaan__rapat pr 
+            LEFT JOIN kelola__users u1 ON pr.pimpinan_rapat_id = u1.id 
+            LEFT JOIN kelola__users u2 ON pr.notulis_id = u2.id 
             WHERE pr.kepanitiaan_id = ? 
             ORDER BY pr.tanggal_rapat DESC");
         $stmtRapat->execute([$kId]);
@@ -162,20 +130,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
         // Keuangan & Transactions
         $stmtKeuangan = $db->prepare("SELECT pk.*, u.full_name as pencatat 
-            FROM panitia_keuangan pk 
-            LEFT JOIN users u ON pk.created_by = u.id 
+            FROM kepanitiaan__keuangan pk 
+            LEFT JOIN kelola__users u ON pk.created_by = u.id 
             WHERE pk.kepanitiaan_id = ? 
             ORDER BY pk.tanggal DESC, pk.id DESC");
         $stmtKeuangan->execute([$kId]);
         $keuangan = $stmtKeuangan->fetchAll();
 
         // Kebutuhan Persiapan
-        $stmtKebutuhan = $db->prepare("SELECT * FROM panitia_kebutuhan WHERE kepanitiaan_id = ? ORDER BY id DESC");
+        $stmtKebutuhan = $db->prepare("SELECT * FROM kepanitiaan__kebutuhan WHERE kepanitiaan_id = ? ORDER BY id DESC");
         $stmtKebutuhan->execute([$kId]);
         $kebutuhan = $stmtKebutuhan->fetchAll();
 
         // Dokumentasi
-        $stmtDok = $db->prepare("SELECT * FROM panitia_dokumentasi WHERE kepanitiaan_id = ? ORDER BY created_at DESC");
+        $stmtDok = $db->prepare("SELECT * FROM kepanitiaan__dokumentasi WHERE kepanitiaan_id = ? ORDER BY created_at DESC");
         $stmtDok->execute([$kId]);
         $dokumentasi = $stmtDok->fetchAll();
 
@@ -232,9 +200,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             COUNT(ps.id) as total_kepanitiaan,
             COALESCE(SUM(ps.poin_keaktifan), 0) as total_poin,
             GROUP_CONCAT(CONCAT(k.nama_kepanitiaan, ' (', ps.jabatan, ')') SEPARATOR ', ') as daftar_peran
-            FROM users u
-            LEFT JOIN panitia_susunan ps ON u.id = ps.user_id
-            LEFT JOIN kepanitiaan k ON ps.kepanitiaan_id = k.id
+            FROM kelola__users u
+            LEFT JOIN kepanitiaan__susunan ps ON u.id = ps.user_id
+            LEFT JOIN kepanitiaan__master k ON ps.kepanitiaan_id = k.id
             GROUP BY u.id
             HAVING total_kepanitiaan > 0
             ORDER BY total_poin DESC");
@@ -261,8 +229,91 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    // A0. Tambah Kepanitiaan dari Program yang sudah ada
+    if ($action === 'save_from_program') {
+        $program_id       = intval($payload['program_id'] ?? 0);
+        $petty_cash_limit = floatval($payload['petty_cash_limit'] ?? 5000000);
+        $target_anggaran  = floatval($payload['target_anggaran'] ?? 0);
+        $nama_kepanitiaan = trim($payload['nama_kepanitiaan'] ?? '');
+        $deskripsi        = trim($payload['deskripsi'] ?? '');
+        $tanggal_mulai    = trim($payload['tanggal_mulai'] ?? '');
+        $tanggal_selesai  = trim($payload['tanggal_selesai'] ?? '');
+        $status           = trim($payload['status'] ?? 'rencana');
+
+        if ($program_id <= 0) {
+            echo json_encode(['status' => 'error', 'message' => 'Program wajib dipilih.']);
+            exit;
+        }
+        $pStmt = $db->prepare("SELECT * FROM program__master WHERE id = ?");
+        $pStmt->execute([$program_id]);
+        $pData = $pStmt->fetch(PDO::FETCH_ASSOC);
+        if (!$pData) {
+            echo json_encode(['status' => 'error', 'message' => 'Program tidak ditemukan.']);
+            exit;
+        }
+
+        $namaFinal = $nama_kepanitiaan ?: $pData['nama_program'];
+
+        // Cek jika sudah ada di kepanitiaan
+        $chk = $db->prepare("SELECT id FROM kepanitiaan__master WHERE program_id = ? OR id = ?");
+        $chk->execute([$program_id, $program_id]);
+        $existing = $chk->fetch(PDO::FETCH_ASSOC);
+
+        if ($existing) {
+            $kId = $existing['id'];
+            $stmtUp = $db->prepare("UPDATE kepanitiaan__master SET 
+                program_id = ?,
+                nama_kepanitiaan = ?,
+                deskripsi = ?,
+                tanggal_mulai = ?,
+                tanggal_selesai = ?,
+                target_anggaran = ?,
+                petty_cash_limit = ?,
+                status = ?
+                WHERE id = ?");
+            $stmtUp->execute([
+                $program_id,
+                $namaFinal,
+                $deskripsi ?: ($pData['keterangan'] ?? ''),
+                $tanggal_mulai ?: ($pData['tanggal_pelaksanaan'] ?? null),
+                $tanggal_selesai ?: null,
+                $target_anggaran ?: ($pData['anggaran'] ?? 0),
+                $petty_cash_limit,
+                $status ?: ($pData['status'] ?? 'rencana'),
+                $kId
+            ]);
+            echo json_encode(['status' => 'success', 'message' => 'Kepanitiaan berhasil diperbarui.', 'id' => $kId]);
+            exit;
+        }
+
+        $slug = strtolower(trim(preg_replace('/[^A-Za-z0-9]+/', '-', $namaFinal), '-'));
+        $cSlug = $db->prepare("SELECT id FROM kepanitiaan__master WHERE slug = ?");
+        $cSlug->execute([$slug]);
+        if ($cSlug->fetch()) { $slug .= '-' . rand(10, 99); }
+
+        $ins = $db->prepare("INSERT INTO kepanitiaan__master
+            (program_id, nama_kepanitiaan, slug, deskripsi, tanggal_mulai, tanggal_selesai, target_anggaran, petty_cash_limit, status, created_by)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        $ins->execute([
+            $program_id,
+            $namaFinal,
+            $slug,
+            $deskripsi ?: ($pData['keterangan'] ?? ''),
+            $tanggal_mulai ?: ($pData['tanggal_pelaksanaan'] ?? null),
+            $tanggal_selesai ?: null,
+            $target_anggaran ?: ($pData['anggaran'] ?? 0),
+            $petty_cash_limit,
+            $status ?: ($pData['status'] ?? 'rencana'),
+            $user_id
+        ]);
+        $kId = $db->lastInsertId();
+        echo json_encode(['status' => 'success', 'message' => 'Kepanitiaan berhasil ditambahkan.', 'id' => $kId]);
+        exit;
+    }
+
     // A. Save / Edit Kepanitiaan Master
     if ($action === 'save_kepanitiaan') {
+
         $id = intval($payload['id'] ?? 0);
         $nama = trim($payload['nama_kepanitiaan'] ?? '');
         $deskripsi = trim($payload['deskripsi'] ?? '');
@@ -283,35 +334,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (empty($slug)) $slug = 'event-' . time();
 
         if ($id > 0) {
-            // Update program table
-            $stmtProg = $db->prepare("UPDATE program SET 
+            // Update program__master table
+            $stmtProg = $db->prepare("UPDATE program__master SET 
                 nama_program = ?, keterangan = ?, anggaran = ?, status = ?, tanggal_pelaksanaan = ? WHERE id = ?");
             $stmtProg->execute([$nama, $deskripsi, $target_anggaran, $status, $tanggal_mulai, $id]);
 
             // Sync kepanitiaan table
-            $stmt = $db->prepare("UPDATE kepanitiaan SET 
+            $stmt = $db->prepare("UPDATE kepanitiaan__master SET 
                 nama_kepanitiaan = ?, deskripsi = ?, tanggal_mulai = ?, tanggal_selesai = ?, 
                 target_anggaran = ?, petty_cash_limit = ?, status = ? WHERE id = ?");
             $stmt->execute([$nama, $deskripsi, $tanggal_mulai, $tanggal_selesai, $target_anggaran, $petty_cash_limit, $status, $id]);
             $kId = $id;
         } else {
-            // Insert into program table
+            // Insert into program__master table
             $periode_id = $_SESSION['filter_periode_id'] ?? null;
-            $stmtProg = $db->prepare("INSERT INTO program 
+            $stmtProg = $db->prepare("INSERT INTO program__master 
                 (nama_program, keterangan, anggaran, status, tanggal_pelaksanaan, periode_id) 
                 VALUES (?, ?, ?, ?, ?, ?)");
             $stmtProg->execute([$nama, $deskripsi, $target_anggaran, $status, $tanggal_mulai, $periode_id]);
             $kId = $db->lastInsertId();
 
             // Check existing slug for kepanitiaan legacy table
-            $stmtCheck = $db->prepare("SELECT id FROM kepanitiaan WHERE slug = ?");
+            $stmtCheck = $db->prepare("SELECT id FROM kepanitiaan__master WHERE slug = ?");
             $stmtCheck->execute([$slug]);
             if ($stmtCheck->fetch()) {
                 $slug .= '-' . rand(10, 99);
             }
 
             // Sync legacy kepanitiaan table using same ID
-            $stmt = $db->prepare("INSERT INTO kepanitiaan 
+            $stmt = $db->prepare("INSERT INTO kepanitiaan__master 
                 (id, nama_kepanitiaan, slug, deskripsi, tanggal_mulai, tanggal_selesai, target_anggaran, petty_cash_limit, status, created_by) 
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
             $stmt->execute([$kId, $nama, $slug, $deskripsi, $tanggal_mulai, $tanggal_selesai, $target_anggaran, $petty_cash_limit, $status, $user_id]);
@@ -335,17 +386,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
 
-        $stmt = $db->prepare("INSERT INTO panitia_susunan (kepanitiaan_id, user_id, jabatan, tugas_peran, poin_keaktifan) 
+        $stmt = $db->prepare("INSERT INTO kepanitiaan__susunan (kepanitiaan_id, user_id, jabatan, tugas_peran, poin_keaktifan) 
             VALUES (?, ?, ?, ?, ?) 
             ON DUPLICATE KEY UPDATE jabatan = VALUES(jabatan), tugas_peran = VALUES(tugas_peran), poin_keaktifan = VALUES(poin_keaktifan)");
         $stmt->execute([$kepanitiaan_id, $user_id_target, $jabatan, $tugas_peran, $poin]);
 
         // Log to jamaah_keaktifan_log
-        $stmtK = $db->prepare("SELECT nama_kepanitiaan FROM kepanitiaan WHERE id = ?");
+        $stmtK = $db->prepare("SELECT nama_kepanitiaan FROM kepanitiaan__master WHERE id = ?");
         $stmtK->execute([$kepanitiaan_id]);
         $kNama = $stmtK->fetchColumn();
 
-        $stmtLog = $db->prepare("INSERT INTO jamaah_keaktifan_log (user_id, kepanitiaan_id, aktivitas, poin) VALUES (?, ?, ?, ?)");
+        $stmtLog = $db->prepare("INSERT INTO kepanitiaan__jamaah_log (user_id, kepanitiaan_id, aktivitas, poin) VALUES (?, ?, ?, ?)");
         $stmtLog->execute([$user_id_target, $kepanitiaan_id, "Bergabung dalam $kNama sebagai $jabatan", $poin]);
 
         echo json_encode(['status' => 'success', 'message' => 'Panitia berhasil ditambahkan']);
@@ -355,7 +406,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Delete Panitia Member
     if ($action === 'delete_panitia') {
         $id = intval($payload['id'] ?? 0);
-        $stmt = $db->prepare("DELETE FROM panitia_susunan WHERE id = ?");
+        $stmt = $db->prepare("DELETE FROM kepanitiaan__susunan WHERE id = ?");
         $stmt->execute([$id]);
         echo json_encode(['status' => 'success', 'message' => 'Anggota panitia dihapus']);
         exit;
@@ -381,12 +432,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($id > 0) {
-            $stmt = $db->prepare("UPDATE panitia_alur_kerja SET 
+            $stmt = $db->prepare("UPDATE kepanitiaan__alur_kerja SET 
                 tahapan = ?, nama_tugas = ?, deskripsi_kebutuhan = ?, penanggung_jawab_id = ?, 
                 tenggat_waktu = ?, status = ?, prioritas = ?, anggaran_estimasi = ? WHERE id = ?");
             $stmt->execute([$tahapan, $nama_tugas, $deskripsi, $pj_id, $tenggat, $status_tugas, $prioritas, $anggaran, $id]);
         } else {
-            $stmt = $db->prepare("INSERT INTO panitia_alur_kerja 
+            $stmt = $db->prepare("INSERT INTO kepanitiaan__alur_kerja 
                 (kepanitiaan_id, tahapan, nama_tugas, deskripsi_kebutuhan, penanggung_jawab_id, tenggat_waktu, status, prioritas, anggaran_estimasi) 
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
             $stmt->execute([$kId, $tahapan, $nama_tugas, $deskripsi, $pj_id, $tenggat, $status_tugas, $prioritas, $anggaran]);
@@ -399,7 +450,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Delete Alur Kerja Task
     if ($action === 'delete_alur_kerja') {
         $id = intval($payload['id'] ?? 0);
-        $stmt = $db->prepare("DELETE FROM panitia_alur_kerja WHERE id = ?");
+        $stmt = $db->prepare("DELETE FROM kepanitiaan__alur_kerja WHERE id = ?");
         $stmt->execute([$id]);
         echo json_encode(['status' => 'success', 'message' => 'Tugas berhasil dihapus']);
         exit;
@@ -424,13 +475,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($id > 0) {
-            $stmt = $db->prepare("UPDATE panitia_rapat SET 
+            $stmt = $db->prepare("UPDATE kepanitiaan__rapat SET 
                 judul_rapat = ?, tanggal_rapat = ?, lokasi = ?, agenda = ?, notulensi = ?, 
                 pimpinan_rapat_id = ?, notulis_id = ? WHERE id = ?");
             $stmt->execute([$judul, $tanggal, $lokasi, $agenda, $notulensi, $pimpinan_id, $notulis_id, $id]);
             $rapatId = $id;
         } else {
-            $stmt = $db->prepare("INSERT INTO panitia_rapat 
+            $stmt = $db->prepare("INSERT INTO kepanitiaan__rapat 
                 (kepanitiaan_id, judul_rapat, tanggal_rapat, lokasi, agenda, notulensi, pimpinan_rapat_id, notulis_id) 
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
             $stmt->execute([$kId, $judul, $tanggal, $lokasi, $agenda, $notulensi, $pimpinan_id, $notulis_id]);
@@ -451,8 +502,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $stmt = $db->prepare("SELECT pr.*, k.nama_kepanitiaan 
-            FROM panitia_rapat pr 
-            JOIN kepanitiaan k ON pr.kepanitiaan_id = k.id 
+            FROM kepanitiaan__rapat pr 
+            JOIN kepanitiaan__master k ON pr.kepanitiaan_id = k.id 
             WHERE pr.id = ?");
         $stmt->execute([$rapatId]);
         $rapatData = $stmt->fetch();
@@ -473,15 +524,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $kontenHtml .= "<hr><p><em>Dipublikasikan secara otomatis melalui Sistem Kepanitiaan Ad Hoc Yayasan At-Taqwa.</em></p>";
 
         // Get default category for news
-        $stmtKat = $db->query("SELECT id FROM kategori_berita LIMIT 1");
+        $stmtKat = $db->query("SELECT id FROM program__berita_kategori LIMIT 1");
         $kategoriId = $stmtKat->fetchColumn() ?: 1;
 
-        $stmtBerita = $db->prepare("INSERT INTO berita (judul, konten, kategori_id, penulis_id, status) VALUES (?, ?, ?, ?, 'publish')");
+        $stmtBerita = $db->prepare("INSERT INTO program__berita (judul, konten, kategori_id, penulis_id, status) VALUES (?, ?, ?, ?, 'publish')");
         $stmtBerita->execute([$judulBerita, $kontenHtml, $kategoriId, $user_id]);
         $beritaId = $db->lastInsertId();
 
-        // Link back to panitia_rapat
-        $stmtUpdateRapat = $db->prepare("UPDATE panitia_rapat SET berita_id = ? WHERE id = ?");
+        // Link back to kepanitiaan__rapat
+        $stmtUpdateRapat = $db->prepare("UPDATE kepanitiaan__rapat SET berita_id = ? WHERE id = ?");
         $stmtUpdateRapat->execute([$beritaId, $rapatId]);
 
         echo json_encode(['status' => 'success', 'message' => 'Berita notulensi rapat berhasil dibuat & dipublikasikan!', 'berita_id' => $beritaId]);
@@ -507,8 +558,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Validate Petty Cash Limit
         if ($tipe === 'pengeluaran' && $sumber_jenis === 'petty_cash') {
             $stmtLimit = $db->prepare("SELECT petty_cash_limit, 
-                (SELECT COALESCE(SUM(nominal),0) FROM panitia_keuangan WHERE kepanitiaan_id = ? AND tipe = 'pengeluaran' AND sumber_jenis = 'petty_cash') as used_petty
-                FROM kepanitiaan WHERE id = ?");
+                (SELECT COALESCE(SUM(nominal),0) FROM kepanitiaan__keuangan WHERE kepanitiaan_id = ? AND tipe = 'pengeluaran' AND sumber_jenis = 'petty_cash') as used_petty
+                FROM kepanitiaan__master WHERE id = ?");
             $stmtLimit->execute([$kId, $kId]);
             $limInfo = $stmtLimit->fetch();
             
@@ -524,7 +575,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        $stmt = $db->prepare("INSERT INTO panitia_keuangan 
+        $stmt = $db->prepare("INSERT INTO kepanitiaan__keuangan 
             (kepanitiaan_id, tipe, sumber_jenis, nama_donatur, nominal, tanggal, keterangan, created_by) 
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
         $stmt->execute([$kId, $tipe, $sumber_jenis, !empty($donatur) ? $donatur : NULL, $nominal, $tanggal, $keterangan, $user_id]);
@@ -552,12 +603,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($id > 0) {
-            $stmt = $db->prepare("UPDATE panitia_kebutuhan SET 
+            $stmt = $db->prepare("UPDATE kepanitiaan__kebutuhan SET 
                 nama_barang = ?, jumlah = ?, satuan = ?, estimasi_biaya = ?, 
                 status_pemenuhan = ?, sumber_aset = ?, catatan = ? WHERE id = ?");
             $stmt->execute([$nama_barang, $jumlah, $satuan, $estimasi, $status_pemenuhan, $sumber_aset, $catatan, $id]);
         } else {
-            $stmt = $db->prepare("INSERT INTO panitia_kebutuhan 
+            $stmt = $db->prepare("INSERT INTO kepanitiaan__kebutuhan 
                 (kepanitiaan_id, nama_barang, jumlah, satuan, estimasi_biaya, status_pemenuhan, sumber_aset, catatan) 
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
             $stmt->execute([$kId, $nama_barang, $jumlah, $satuan, $estimasi, $status_pemenuhan, $sumber_aset, $catatan]);
@@ -582,7 +633,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
 
-        $stmt = $db->prepare("INSERT INTO panitia_dokumentasi 
+        $stmt = $db->prepare("INSERT INTO kepanitiaan__dokumentasi 
             (kepanitiaan_id, tahapan, judul_kegiatan, deskripsi, file_media_path, tipe_file) 
             VALUES (?, ?, ?, ?, ?, ?)");
         $stmt->execute([$kId, $tahapan, $judul, $deskripsi, $filePath, $tipeFile]);
@@ -590,7 +641,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         // Check if user requested auto generate berita
         if (!empty($payload['auto_publish_berita'])) {
-            $stmtK = $db->prepare("SELECT nama_kepanitiaan FROM kepanitiaan WHERE id = ?");
+            $stmtK = $db->prepare("SELECT nama_kepanitiaan FROM kepanitiaan__master WHERE id = ?");
             $stmtK->execute([$kId]);
             $namaPanitia = $stmtK->fetchColumn();
 
@@ -603,14 +654,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $kontenHtml .= "<hr><p><em>Dipublikasikan via Dokumentasi Kepanitiaan Ad Hoc Yayasan At-Taqwa.</em></p>";
 
-            $stmtKat = $db->query("SELECT id FROM kategori_berita LIMIT 1");
+            $stmtKat = $db->query("SELECT id FROM program__berita_kategori LIMIT 1");
             $kategoriId = $stmtKat->fetchColumn() ?: 1;
 
-            $stmtBerita = $db->prepare("INSERT INTO berita (judul, konten, kategori_id, penulis_id, status) VALUES (?, ?, ?, ?, 'publish')");
+            $stmtBerita = $db->prepare("INSERT INTO program__berita (judul, konten, kategori_id, penulis_id, status) VALUES (?, ?, ?, ?, 'publish')");
             $stmtBerita->execute([$judulBerita, $kontenHtml, $kategoriId, $user_id]);
             $beritaId = $db->lastInsertId();
 
-            $db->prepare("UPDATE panitia_dokumentasi SET berita_id = ? WHERE id = ?")->execute([$beritaId, $dokId]);
+            $db->prepare("UPDATE kepanitiaan__dokumentasi SET berita_id = ? WHERE id = ?")->execute([$beritaId, $dokId]);
         }
 
         echo json_encode(['status' => 'success', 'message' => 'Dokumentasi kegiatan berhasil disimpan']);
@@ -621,8 +672,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'auto_generate_berita_dokumen') {
         $dokId = intval($payload['dokumentasi_id'] ?? 0);
         $stmt = $db->prepare("SELECT pd.*, k.nama_kepanitiaan 
-            FROM panitia_dokumentasi pd 
-            JOIN kepanitiaan k ON pd.kepanitiaan_id = k.id 
+            FROM kepanitiaan__dokumentasi pd 
+            JOIN kepanitiaan__master k ON pd.kepanitiaan_id = k.id 
             WHERE pd.id = ?");
         $stmt->execute([$dokId]);
         $dokData = $stmt->fetch();
@@ -641,14 +692,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $kontenHtml .= "<hr><p><em>Dipublikasikan secara otomatis melalui Sistem Dokumentasi Kepanitiaan.</em></p>";
 
-        $stmtKat = $db->query("SELECT id FROM kategori_berita LIMIT 1");
+        $stmtKat = $db->query("SELECT id FROM program__berita_kategori LIMIT 1");
         $kategoriId = $stmtKat->fetchColumn() ?: 1;
 
-        $stmtBerita = $db->prepare("INSERT INTO berita (judul, konten, kategori_id, penulis_id, status) VALUES (?, ?, ?, ?, 'publish')");
+        $stmtBerita = $db->prepare("INSERT INTO program__berita (judul, konten, kategori_id, penulis_id, status) VALUES (?, ?, ?, ?, 'publish')");
         $stmtBerita->execute([$judulBerita, $kontenHtml, $kategoriId, $user_id]);
         $beritaId = $db->lastInsertId();
 
-        $db->prepare("UPDATE panitia_dokumentasi SET berita_id = ? WHERE id = ?")->execute([$beritaId, $dokId]);
+        $db->prepare("UPDATE kepanitiaan__dokumentasi SET berita_id = ? WHERE id = ?")->execute([$beritaId, $dokId]);
 
         echo json_encode(['status' => 'success', 'message' => 'Berita dokumentasi berhasil dibuat & dipublikasikan!', 'berita_id' => $beritaId]);
         exit;
@@ -657,35 +708,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // DELETE ACTIONS FOR ALL TABS
     if ($action === 'delete_rapat') {
         $id = intval($payload['id'] ?? 0);
-        $db->prepare("DELETE FROM panitia_rapat WHERE id = ?")->execute([$id]);
+        $db->prepare("DELETE FROM kepanitiaan__rapat WHERE id = ?")->execute([$id]);
         echo json_encode(['status' => 'success', 'message' => 'Notulensi rapat dihapus']);
         exit;
     }
 
     if ($action === 'delete_keuangan') {
         $id = intval($payload['id'] ?? 0);
-        $db->prepare("DELETE FROM panitia_keuangan WHERE id = ?")->execute([$id]);
+        $db->prepare("DELETE FROM kepanitiaan__keuangan WHERE id = ?")->execute([$id]);
         echo json_encode(['status' => 'success', 'message' => 'Transaksi keuangan dihapus']);
         exit;
     }
 
     if ($action === 'delete_kebutuhan') {
         $id = intval($payload['id'] ?? 0);
-        $db->prepare("DELETE FROM panitia_kebutuhan WHERE id = ?")->execute([$id]);
+        $db->prepare("DELETE FROM kepanitiaan__kebutuhan WHERE id = ?")->execute([$id]);
         echo json_encode(['status' => 'success', 'message' => 'Item kebutuhan dihapus']);
         exit;
     }
 
     if ($action === 'delete_dokumentasi') {
         $id = intval($payload['id'] ?? 0);
-        $db->prepare("DELETE FROM panitia_dokumentasi WHERE id = ?")->execute([$id]);
+        $db->prepare("DELETE FROM kepanitiaan__dokumentasi WHERE id = ?")->execute([$id]);
         echo json_encode(['status' => 'success', 'message' => 'Dokumentasi dihapus']);
         exit;
     }
 
     if ($action === 'delete_kepanitiaan') {
         $id = intval($payload['id'] ?? 0);
-        $db->prepare("DELETE FROM kepanitiaan WHERE id = ?")->execute([$id]);
+        $db->prepare("DELETE FROM kepanitiaan__master WHERE id = ?")->execute([$id]);
         echo json_encode(['status' => 'success', 'message' => 'Data kepanitiaan dihapus']);
         exit;
     }

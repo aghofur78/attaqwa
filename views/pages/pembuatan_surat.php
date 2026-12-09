@@ -482,7 +482,7 @@ document.addEventListener('alpine:init', () => {
                 formData.append('jenis_surat', this.form.jenis_surat);
                 formData.append('isi_arsip', rawText);
 
-                const response = await fetch('/attaqwa/api/persuratan/save_keluar', {
+                const response = await fetch((typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/persuratan/save_keluar', {
                     method: 'POST',
                     body: formData
                 });
@@ -496,7 +496,7 @@ document.addEventListener('alpine:init', () => {
                         text: 'Draf surat telah tersimpan di Arsip Surat Keluar.',
                         confirmButtonColor: '#0d9488'
                     }).then(() => {
-                        window.location.href = '/attaqwa/surat_keluar';
+                        window.location.href = (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/surat_keluar';
                     });
                 } else {
                     Swal.fire('Error', res.message, 'error');

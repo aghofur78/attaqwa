@@ -26,15 +26,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
         // Online Logged-In Users
         $stmtUsers = $db->prepare("SELECT l.*, u.full_name, u.email, u.avatar_url 
-            FROM user_access_logs l 
-            LEFT JOIN users u ON l.user_id = u.id 
+            FROM kelola__logs l 
+            LEFT JOIN kelola__users u ON l.user_id = u.id 
             WHERE l.last_activity >= ? AND l.is_logged_in = 1 
             ORDER BY l.last_activity DESC");
         $stmtUsers->execute([$timeThreshold]);
         $onlineUsers = $stmtUsers->fetchAll(PDO::FETCH_ASSOC);
 
         // Online Guests / Visitors
-        $stmtGuests = $db->prepare("SELECT * FROM user_access_logs 
+        $stmtGuests = $db->prepare("SELECT * FROM kelola__logs 
             WHERE last_activity >= ? AND (is_logged_in = 0 OR is_logged_in IS NULL) 
             ORDER BY last_activity DESC");
         $stmtGuests->execute([$timeThreshold]);
@@ -47,24 +47,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
         // Today's total unique sessions & pageviews
         $todayDate = date('Y-m-d 00:00:00');
-        $stmtToday = $db->prepare("SELECT COUNT(*) as total_requests, COUNT(DISTINCT session_id) as unique_sessions FROM user_access_logs WHERE last_activity >= ?");
+        $stmtToday = $db->prepare("SELECT COUNT(*) as total_requests, COUNT(DISTINCT session_id) as unique_sessions FROM kelola__logs WHERE last_activity >= ?");
         $stmtToday->execute([$todayDate]);
         $todayStats = $stmtToday->fetch(PDO::FETCH_ASSOC);
 
         // Total All-time Sessions
-        $stmtAll = $db->query("SELECT COUNT(*) as total_all, COUNT(DISTINCT session_id) as unique_all FROM user_access_logs");
+        $stmtAll = $db->query("SELECT COUNT(*) as total_all, COUNT(DISTINCT session_id) as unique_all FROM kelola__logs");
         $allStats = $stmtAll->fetch(PDO::FETCH_ASSOC);
 
         // Top Visited Pages
         $stmtTopPages = $db->query("SELECT current_page, COUNT(*) as visit_count 
-            FROM user_access_logs 
+            FROM kelola__logs 
             GROUP BY current_page 
             ORDER BY visit_count DESC LIMIT 5");
         $topPages = $stmtTopPages->fetchAll(PDO::FETCH_ASSOC);
 
         // Device Breakdown
         $stmtDevices = $db->query("SELECT device_type, COUNT(*) as device_count 
-            FROM user_access_logs 
+            FROM kelola__logs 
             GROUP BY device_type 
             ORDER BY device_count DESC");
         $deviceBreakdown = $stmtDevices->fetchAll(PDO::FETCH_ASSOC);
@@ -92,8 +92,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $whereSql = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
 
         $stmtLogs = $db->prepare("SELECT l.*, u.full_name, u.avatar_url 
-            FROM user_access_logs l 
-            LEFT JOIN users u ON l.user_id = u.id 
+            FROM kelola__logs l 
+            LEFT JOIN kelola__users u ON l.user_id = u.id 
             $whereSql 
             ORDER BY l.last_activity DESC LIMIT $limit");
         $stmtLogs->execute($params);
@@ -137,14 +137,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'terminate_session') {
         $id = intval($payload['id'] ?? 0);
-        $stmt = $db->prepare("DELETE FROM user_access_logs WHERE id = ?");
+        $stmt = $db->prepare("DELETE FROM kelola__logs WHERE id = ?");
         $stmt->execute([$id]);
         echo json_encode(['status' => 'success', 'message' => 'Sesi akses pengguna berhasil diakhiri / dihapus']);
         exit;
     }
 
     if ($action === 'clear_logs') {
-        $db->exec("DELETE FROM user_access_logs WHERE last_activity < NOW() - INTERVAL 30 DAY");
+        $db->exec("DELETE FROM kelola__logs WHERE last_activity < NOW() - INTERVAL 30 DAY");
         echo json_encode(['status' => 'success', 'message' => 'Log riwayat akses lebih dari 30 hari telah dibersihkan']);
         exit;
     }

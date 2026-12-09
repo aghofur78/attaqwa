@@ -1,5 +1,6 @@
 <?php
 $action = $_GET['action'] ?? $urlParts[2] ?? '';
+if (empty($action) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') { $action = 'list'; }
 $type = $_GET['type'] ?? '';
 $db = Database::getInstance();
 
@@ -24,6 +25,18 @@ if (!in_array($type, $validTypes)) {
     exit;
 }
 
+$tableMap = [
+    'pembina_agenda' => 'kelola__pembina_agenda',
+    'pembina_rapat' => 'kelola__pembina_rapat',
+    'pengawas_konsultasi' => 'kelola__pengawas_konsultasi',
+    'pengawas_catatan' => 'kelola__pengawas_catatan',
+    'bph_rapat' => 'kelola__bph_rapat',
+    'bph_anggaran' => 'keuangan__bph_anggaran',
+    'divisi_anggaran' => 'keuangan__divisi_anggaran',
+    'divisi_laporan' => 'keuangan__divisi_laporan'
+];
+$tableName = $tableMap[$type];
+
 if ($action === 'list' || $action === 'get' || $action === 'summary') {
     if (!Security::hasPermission($type, 'view') && !Security::hasPermission('pengurus', 'view')) {
         http_response_code(403);
@@ -43,32 +56,32 @@ if ($action === 'summary') {
     
     $stats = [];
     if ($type === 'pembina_agenda') {
-        $stats['aktif'] = $db->query("SELECT COUNT(*) FROM pembina_agenda WHERE status = 'Terjadwal'")->fetchColumn();
-        $stats['selesai'] = $db->query("SELECT COUNT(*) FROM pembina_agenda WHERE status = 'Selesai' AND MONTH(tanggal) = MONTH(CURRENT_DATE())")->fetchColumn();
-        $stats['total'] = $db->query("SELECT COUNT(*) FROM pembina_agenda")->fetchColumn();
+        $stats['aktif'] = $db->query("SELECT COUNT(*) FROM kelola__pembina_agenda WHERE status = 'Terjadwal'")->fetchColumn();
+        $stats['selesai'] = $db->query("SELECT COUNT(*) FROM kelola__pembina_agenda WHERE status = 'Selesai' AND MONTH(tanggal) = MONTH(CURRENT_DATE())")->fetchColumn();
+        $stats['total'] = $db->query("SELECT COUNT(*) FROM kelola__pembina_agenda")->fetchColumn();
     } elseif ($type === 'pembina_rapat' || $type === 'bph_rapat') {
-        $stats['terjadwal'] = $db->query("SELECT COUNT(*) FROM {$type} WHERE status = 'Terjadwal'")->fetchColumn();
-        $stats['selesai'] = $db->query("SELECT COUNT(*) FROM {$type} WHERE status = 'Selesai'")->fetchColumn();
-        $stats['tanpa_notulensi'] = $db->query("SELECT COUNT(*) FROM {$type} WHERE status = 'Selesai' AND (file_dokumen IS NULL OR file_dokumen = '')")->fetchColumn();
+        $stats['terjadwal'] = $db->query("SELECT COUNT(*) FROM {$tableName} WHERE status = 'Terjadwal'")->fetchColumn();
+        $stats['selesai'] = $db->query("SELECT COUNT(*) FROM {$tableName} WHERE status = 'Selesai'")->fetchColumn();
+        $stats['tanpa_notulensi'] = $db->query("SELECT COUNT(*) FROM {$tableName} WHERE status = 'Selesai' AND (file_dokumen IS NULL OR file_dokumen = '')")->fetchColumn();
         if ($type === 'bph_rapat') {
-            $stats['tanpa_notulensi'] = $db->query("SELECT COUNT(*) FROM {$type} WHERE status = 'Selesai' AND (file_notulensi IS NULL OR file_notulensi = '')")->fetchColumn();
+            $stats['tanpa_notulensi'] = $db->query("SELECT COUNT(*) FROM {$tableName} WHERE status = 'Selesai' AND (file_notulensi IS NULL OR file_notulensi = '')")->fetchColumn();
         }
         
         // Terdekat
-        $stmt = $db->query("SELECT * FROM {$type} WHERE status = 'Terjadwal' AND tanggal >= CURRENT_DATE() ORDER BY tanggal ASC, waktu ASC LIMIT 1");
+        $stmt = $db->query("SELECT * FROM {$tableName} WHERE status = 'Terjadwal' AND tanggal >= CURRENT_DATE() ORDER BY tanggal ASC, waktu ASC LIMIT 1");
         $stats['next_meeting'] = $stmt->fetch(PDO::FETCH_ASSOC);
     } elseif ($type === 'pengawas_konsultasi') {
-        $stats['pending'] = $db->query("SELECT COUNT(*) FROM pengawas_konsultasi WHERE status = 'Pending'")->fetchColumn();
-        $stats['ditinjau'] = $db->query("SELECT COUNT(*) FROM pengawas_konsultasi WHERE status = 'Ditinjau'")->fetchColumn();
-        $stats['selesai'] = $db->query("SELECT COUNT(*) FROM pengawas_konsultasi WHERE status = 'Diimplementasikan'")->fetchColumn();
+        $stats['pending'] = $db->query("SELECT COUNT(*) FROM kelola__pengawas_konsultasi WHERE status = 'Pending'")->fetchColumn();
+        $stats['ditinjau'] = $db->query("SELECT COUNT(*) FROM kelola__pengawas_konsultasi WHERE status = 'Ditinjau'")->fetchColumn();
+        $stats['selesai'] = $db->query("SELECT COUNT(*) FROM kelola__pengawas_konsultasi WHERE status = 'Diimplementasikan'")->fetchColumn();
     } elseif ($type === 'bph_anggaran' || $type === 'divisi_anggaran') {
-        $stats['diajukan'] = $db->query("SELECT SUM(nominal) FROM {$type} WHERE status = 'Diajukan'")->fetchColumn() ?: 0;
-        $stats['disetujui'] = $db->query("SELECT SUM(nominal) FROM {$type} WHERE status = 'Disetujui'")->fetchColumn() ?: 0;
-        $stats['ditolak'] = $db->query("SELECT SUM(nominal) FROM {$type} WHERE status = 'Ditolak'")->fetchColumn() ?: 0;
+        $stats['diajukan'] = $db->query("SELECT SUM(nominal) FROM {$tableName} WHERE status = 'Diajukan'")->fetchColumn() ?: 0;
+        $stats['disetujui'] = $db->query("SELECT SUM(nominal) FROM {$tableName} WHERE status = 'Disetujui'")->fetchColumn() ?: 0;
+        $stats['ditolak'] = $db->query("SELECT SUM(nominal) FROM {$tableName} WHERE status = 'Ditolak'")->fetchColumn() ?: 0;
     } elseif ($type === 'divisi_laporan') {
-        $stats['bulan_ini'] = $db->query("SELECT COUNT(*) FROM divisi_laporan WHERE MONTH(tanggal) = MONTH(CURRENT_DATE()) AND YEAR(tanggal) = YEAR(CURRENT_DATE())")->fetchColumn();
-        $stats['bulan_lalu'] = $db->query("SELECT COUNT(*) FROM divisi_laporan WHERE MONTH(tanggal) = MONTH(CURRENT_DATE() - INTERVAL 1 MONTH) AND YEAR(tanggal) = YEAR(CURRENT_DATE() - INTERVAL 1 MONTH)")->fetchColumn();
-        $stats['total'] = $db->query("SELECT COUNT(*) FROM divisi_laporan")->fetchColumn();
+        $stats['bulan_ini'] = $db->query("SELECT COUNT(*) FROM keuangan__divisi_laporan WHERE MONTH(tanggal) = MONTH(CURRENT_DATE()) AND YEAR(tanggal) = YEAR(CURRENT_DATE())")->fetchColumn();
+        $stats['bulan_lalu'] = $db->query("SELECT COUNT(*) FROM keuangan__divisi_laporan WHERE MONTH(tanggal) = MONTH(CURRENT_DATE() - INTERVAL 1 MONTH) AND YEAR(tanggal) = YEAR(CURRENT_DATE() - INTERVAL 1 MONTH)")->fetchColumn();
+        $stats['total'] = $db->query("SELECT COUNT(*) FROM keuangan__divisi_laporan")->fetchColumn();
     }
     
     echo json_encode(['status' => 'success', 'data' => $stats]);
@@ -78,7 +91,7 @@ if ($action === 'summary') {
 
 if ($action === 'list') {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') { http_response_code(405); exit; }
-    $stmt = $db->query("SELECT * FROM {$type} ORDER BY id DESC");
+    $stmt = $db->query("SELECT * FROM {$tableName} ORDER BY id DESC");
     $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
     echo json_encode(['data' => $data]);
     exit;
@@ -87,7 +100,7 @@ if ($action === 'list') {
 if ($action === 'get') {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') { http_response_code(405); exit; }
     $id = intval($_GET['id'] ?? 0);
-    $stmt = $db->prepare("SELECT * FROM {$type} WHERE id = ?");
+    $stmt = $db->prepare("SELECT * FROM {$tableName} WHERE id = ?");
     $stmt->execute([$id]);
     $data = $stmt->fetch(PDO::FETCH_ASSOC);
     if ($data) {
@@ -104,7 +117,7 @@ if ($action === 'delete') {
     $id = intval($payload['id'] ?? 0);
     if ($id > 0) {
         // Find if there is a file attached and delete it if needed (not implementing here for brevity, but could)
-        $stmt = $db->prepare("DELETE FROM {$type} WHERE id = ?");
+        $stmt = $db->prepare("DELETE FROM {$tableName} WHERE id = ?");
         $stmt->execute([$id]);
         echo json_encode(['status' => 'success']);
     } else {
@@ -140,10 +153,10 @@ if ($action === 'save') {
                 $deskripsi = $payload['deskripsi'] ?? '';
                 $status = $payload['status'] ?? 'Terjadwal';
                 if ($id > 0) {
-                    $stmt = $db->prepare("UPDATE pembina_agenda SET tanggal=?, judul=?, deskripsi=?, status=? WHERE id=?");
+                    $stmt = $db->prepare("UPDATE kelola__pembina_agenda SET tanggal=?, judul=?, deskripsi=?, status=? WHERE id=?");
                     $stmt->execute([$tanggal, $judul, $deskripsi, $status, $id]);
                 } else {
-                    $stmt = $db->prepare("INSERT INTO pembina_agenda (tanggal, judul, deskripsi, status) VALUES (?, ?, ?, ?)");
+                    $stmt = $db->prepare("INSERT INTO kelola__pembina_agenda (tanggal, judul, deskripsi, status) VALUES (?, ?, ?, ?)");
                     $stmt->execute([$tanggal, $judul, $deskripsi, $status]);
                 }
                 break;
@@ -156,10 +169,10 @@ if ($action === 'save') {
                 $status = $payload['status'] ?? 'Terjadwal';
                 $file = $handleFileUpload('file_dokumen') ?? $payload['existing_file_dokumen'] ?? null;
                 if ($id > 0) {
-                    $stmt = $db->prepare("UPDATE pembina_rapat SET tanggal=?, waktu=?, tempat=?, agenda=?, status=?, file_dokumen=? WHERE id=?");
+                    $stmt = $db->prepare("UPDATE kelola__pembina_rapat SET tanggal=?, waktu=?, tempat=?, agenda=?, status=?, file_dokumen=? WHERE id=?");
                     $stmt->execute([$tanggal, $waktu, $tempat, $agenda, $status, $file, $id]);
                 } else {
-                    $stmt = $db->prepare("INSERT INTO pembina_rapat (tanggal, waktu, tempat, agenda, status, file_dokumen) VALUES (?, ?, ?, ?, ?, ?)");
+                    $stmt = $db->prepare("INSERT INTO kelola__pembina_rapat (tanggal, waktu, tempat, agenda, status, file_dokumen) VALUES (?, ?, ?, ?, ?, ?)");
                     $stmt->execute([$tanggal, $waktu, $tempat, $agenda, $status, $file]);
                 }
                 break;
@@ -170,10 +183,10 @@ if ($action === 'save') {
                 $masukan = $payload['masukan'] ?? '';
                 $status = $payload['status'] ?? 'Pending';
                 if ($id > 0) {
-                    $stmt = $db->prepare("UPDATE pengawas_konsultasi SET tanggal=?, topik=?, masukan=?, status=? WHERE id=?");
+                    $stmt = $db->prepare("UPDATE kelola__pengawas_konsultasi SET tanggal=?, topik=?, masukan=?, status=? WHERE id=?");
                     $stmt->execute([$tanggal, $topik, $masukan, $status, $id]);
                 } else {
-                    $stmt = $db->prepare("INSERT INTO pengawas_konsultasi (tanggal, topik, masukan, status) VALUES (?, ?, ?, ?)");
+                    $stmt = $db->prepare("INSERT INTO kelola__pengawas_konsultasi (tanggal, topik, masukan, status) VALUES (?, ?, ?, ?)");
                     $stmt->execute([$tanggal, $topik, $masukan, $status]);
                 }
                 break;
@@ -184,10 +197,10 @@ if ($action === 'save') {
                 $catatan = $payload['catatan'] ?? '';
                 $file = $handleFileUpload('file_dokumen') ?? $payload['existing_file_dokumen'] ?? null;
                 if ($id > 0) {
-                    $stmt = $db->prepare("UPDATE pengawas_catatan SET tanggal=?, periode=?, catatan=?, file_dokumen=? WHERE id=?");
+                    $stmt = $db->prepare("UPDATE kelola__pengawas_catatan SET tanggal=?, periode=?, catatan=?, file_dokumen=? WHERE id=?");
                     $stmt->execute([$tanggal, $periode, $catatan, $file, $id]);
                 } else {
-                    $stmt = $db->prepare("INSERT INTO pengawas_catatan (tanggal, periode, catatan, file_dokumen) VALUES (?, ?, ?, ?)");
+                    $stmt = $db->prepare("INSERT INTO kelola__pengawas_catatan (tanggal, periode, catatan, file_dokumen) VALUES (?, ?, ?, ?)");
                     $stmt->execute([$tanggal, $periode, $catatan, $file]);
                 }
                 break;
@@ -200,10 +213,10 @@ if ($action === 'save') {
                 $status = $payload['status'] ?? 'Terjadwal';
                 $file = $handleFileUpload('file_notulensi') ?? $payload['existing_file_notulensi'] ?? null;
                 if ($id > 0) {
-                    $stmt = $db->prepare("UPDATE bph_rapat SET tanggal=?, waktu=?, tempat=?, agenda=?, status=?, file_notulensi=? WHERE id=?");
+                    $stmt = $db->prepare("UPDATE kelola__bph_rapat SET tanggal=?, waktu=?, tempat=?, agenda=?, status=?, file_notulensi=? WHERE id=?");
                     $stmt->execute([$tanggal, $waktu, $tempat, $agenda, $status, $file, $id]);
                 } else {
-                    $stmt = $db->prepare("INSERT INTO bph_rapat (tanggal, waktu, tempat, agenda, status, file_notulensi) VALUES (?, ?, ?, ?, ?, ?)");
+                    $stmt = $db->prepare("INSERT INTO kelola__bph_rapat (tanggal, waktu, tempat, agenda, status, file_notulensi) VALUES (?, ?, ?, ?, ?, ?)");
                     $stmt->execute([$tanggal, $waktu, $tempat, $agenda, $status, $file]);
                 }
                 break;
@@ -216,10 +229,10 @@ if ($action === 'save') {
                 $status = $payload['status'] ?? 'Diajukan';
                 $file = $handleFileUpload('file_proposal') ?? $payload['existing_file_proposal'] ?? null;
                 if ($id > 0) {
-                    $stmt = $db->prepare("UPDATE bph_anggaran SET tanggal=?, judul=?, deskripsi=?, nominal=?, status=?, file_proposal=? WHERE id=?");
+                    $stmt = $db->prepare("UPDATE keuangan__bph_anggaran SET tanggal=?, judul=?, deskripsi=?, nominal=?, status=?, file_proposal=? WHERE id=?");
                     $stmt->execute([$tanggal, $judul, $deskripsi, $nominal, $status, $file, $id]);
                 } else {
-                    $stmt = $db->prepare("INSERT INTO bph_anggaran (tanggal, judul, deskripsi, nominal, status, file_proposal) VALUES (?, ?, ?, ?, ?, ?)");
+                    $stmt = $db->prepare("INSERT INTO keuangan__bph_anggaran (tanggal, judul, deskripsi, nominal, status, file_proposal) VALUES (?, ?, ?, ?, ?, ?)");
                     $stmt->execute([$tanggal, $judul, $deskripsi, $nominal, $status, $file]);
                 }
                 break;
@@ -233,10 +246,10 @@ if ($action === 'save') {
                 $status = $payload['status'] ?? 'Diajukan';
                 $file = $handleFileUpload('file_proposal') ?? $payload['existing_file_proposal'] ?? null;
                 if ($id > 0) {
-                    $stmt = $db->prepare("UPDATE divisi_anggaran SET divisi_nama=?, tanggal=?, judul=?, kegiatan=?, nominal=?, status=?, file_proposal=? WHERE id=?");
+                    $stmt = $db->prepare("UPDATE keuangan__divisi_anggaran SET divisi_nama=?, tanggal=?, judul=?, kegiatan=?, nominal=?, status=?, file_proposal=? WHERE id=?");
                     $stmt->execute([$divisi_nama, $tanggal, $judul, $kegiatan, $nominal, $status, $file, $id]);
                 } else {
-                    $stmt = $db->prepare("INSERT INTO divisi_anggaran (divisi_nama, tanggal, judul, kegiatan, nominal, status, file_proposal) VALUES (?, ?, ?, ?, ?, ?, ?)");
+                    $stmt = $db->prepare("INSERT INTO keuangan__divisi_anggaran (divisi_nama, tanggal, judul, kegiatan, nominal, status, file_proposal) VALUES (?, ?, ?, ?, ?, ?, ?)");
                     $stmt->execute([$divisi_nama, $tanggal, $judul, $kegiatan, $nominal, $status, $file]);
                 }
                 break;
@@ -248,10 +261,10 @@ if ($action === 'save') {
                 $deskripsi = $payload['deskripsi'] ?? '';
                 $file = $handleFileUpload('file_laporan') ?? $payload['existing_file_laporan'] ?? null;
                 if ($id > 0) {
-                    $stmt = $db->prepare("UPDATE divisi_laporan SET divisi_nama=?, tanggal=?, judul_program=?, deskripsi=?, file_laporan=? WHERE id=?");
+                    $stmt = $db->prepare("UPDATE keuangan__divisi_laporan SET divisi_nama=?, tanggal=?, judul_program=?, deskripsi=?, file_laporan=? WHERE id=?");
                     $stmt->execute([$divisi_nama, $tanggal, $judul_program, $deskripsi, $file, $id]);
                 } else {
-                    $stmt = $db->prepare("INSERT INTO divisi_laporan (divisi_nama, tanggal, judul_program, deskripsi, file_laporan) VALUES (?, ?, ?, ?, ?)");
+                    $stmt = $db->prepare("INSERT INTO keuangan__divisi_laporan (divisi_nama, tanggal, judul_program, deskripsi, file_laporan) VALUES (?, ?, ?, ?, ?)");
                     $stmt->execute([$divisi_nama, $tanggal, $judul_program, $deskripsi, $file]);
                 }
                 break;

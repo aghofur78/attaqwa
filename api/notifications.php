@@ -1,5 +1,6 @@
 <?php
 $action = $_GET['action'] ?? $urlParts[2] ?? '';
+if (empty($action) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') { $action = 'list'; }
 $db = Database::getInstance();
 
 $userId = $_SESSION['user_id'] ?? null;
@@ -16,7 +17,7 @@ if ($action === 'list') {
     
     // Get notifications for this user or broadcast (user_id IS NULL)
     // Order by created_at DESC, limit 20
-    $stmt = $db->prepare("SELECT * FROM notifications 
+    $stmt = $db->prepare("SELECT * FROM kelola__notifications 
                           WHERE user_id = ? OR user_id IS NULL 
                           ORDER BY created_at DESC LIMIT 20");
     $stmt->execute([$userId]);
@@ -69,7 +70,7 @@ if ($action === 'mark_read') {
     $id = intval($payload['id'] ?? 0);
     
     if ($id > 0) {
-        $stmt = $db->prepare("UPDATE notifications SET is_read = 1 WHERE id = ? AND (user_id = ? OR user_id IS NULL)");
+        $stmt = $db->prepare("UPDATE kelola__notifications SET is_read = 1 WHERE id = ? AND (user_id = ? OR user_id IS NULL)");
         $stmt->execute([$id, $userId]);
     }
     
@@ -82,7 +83,7 @@ if ($action === 'mark_read_all') {
         http_response_code(405); exit;
     }
     
-    $stmt = $db->prepare("UPDATE notifications SET is_read = 1 WHERE user_id = ? OR user_id IS NULL");
+    $stmt = $db->prepare("UPDATE kelola__notifications SET is_read = 1 WHERE user_id = ? OR user_id IS NULL");
     $stmt->execute([$userId]);
     
     echo json_encode(['status' => 'success']);

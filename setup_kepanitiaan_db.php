@@ -21,8 +21,8 @@ try {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
     $db->exec($sql1);
 
-    // 2. Table: panitia_susunan (Committee Structure & Jamaah Activity Link)
-    $sql2 = "CREATE TABLE IF NOT EXISTS panitia_susunan (
+    // 2. Table: kepanitiaan__susunan (Committee Structure & Jamaah Activity Link)
+    $sql2 = "CREATE TABLE IF NOT EXISTS kepanitiaan__susunan (
         id INT AUTO_INCREMENT PRIMARY KEY,
         kepanitiaan_id INT NOT NULL,
         user_id INT NOT NULL,
@@ -36,8 +36,8 @@ try {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
     $db->exec($sql2);
 
-    // 3. Table: panitia_alur_kerja (Workflows & Tasks)
-    $sql3 = "CREATE TABLE IF NOT EXISTS panitia_alur_kerja (
+    // 3. Table: kepanitiaan__alur_kerja (Workflows & Tasks)
+    $sql3 = "CREATE TABLE IF NOT EXISTS kepanitiaan__alur_kerja (
         id INT AUTO_INCREMENT PRIMARY KEY,
         kepanitiaan_id INT NOT NULL,
         tahapan ENUM('persiapan', 'pelaksanaan', 'pasca_kegiatan') DEFAULT 'persiapan',
@@ -53,8 +53,8 @@ try {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
     $db->exec($sql3);
 
-    // 4. Table: panitia_rapat (Agendas & Meeting Minutes)
-    $sql4 = "CREATE TABLE IF NOT EXISTS panitia_rapat (
+    // 4. Table: kepanitiaan__rapat (Agendas & Meeting Minutes)
+    $sql4 = "CREATE TABLE IF NOT EXISTS kepanitiaan__rapat (
         id INT AUTO_INCREMENT PRIMARY KEY,
         kepanitiaan_id INT NOT NULL,
         judul_rapat VARCHAR(200) NOT NULL,
@@ -71,8 +71,8 @@ try {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
     $db->exec($sql4);
 
-    // 5. Table: panitia_keuangan (Cash Flow, Petty Cash & Event Donations)
-    $sql5 = "CREATE TABLE IF NOT EXISTS panitia_keuangan (
+    // 5. Table: kepanitiaan__keuangan (Cash Flow, Petty Cash & Event Donations)
+    $sql5 = "CREATE TABLE IF NOT EXISTS kepanitiaan__keuangan (
         id INT AUTO_INCREMENT PRIMARY KEY,
         kepanitiaan_id INT NOT NULL,
         tipe ENUM('pemasukan', 'pengeluaran') NOT NULL,
@@ -88,8 +88,8 @@ try {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
     $db->exec($sql5);
 
-    // 6. Table: panitia_kebutuhan (Preparation Checklist & Asset Needs)
-    $sql6 = "CREATE TABLE IF NOT EXISTS panitia_kebutuhan (
+    // 6. Table: kepanitiaan__kebutuhan (Preparation Checklist & Asset Needs)
+    $sql6 = "CREATE TABLE IF NOT EXISTS kepanitiaan__kebutuhan (
         id INT AUTO_INCREMENT PRIMARY KEY,
         kepanitiaan_id INT NOT NULL,
         nama_barang VARCHAR(150) NOT NULL,
@@ -104,8 +104,8 @@ try {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
     $db->exec($sql6);
 
-    // 7. Table: panitia_dokumentasi (Documentation per Stage)
-    $sql7 = "CREATE TABLE IF NOT EXISTS panitia_dokumentasi (
+    // 7. Table: kepanitiaan__dokumentasi (Documentation per Stage)
+    $sql7 = "CREATE TABLE IF NOT EXISTS kepanitiaan__dokumentasi (
         id INT AUTO_INCREMENT PRIMARY KEY,
         kepanitiaan_id INT NOT NULL,
         tahapan ENUM('persiapan', 'pelaksanaan', 'pasca_kegiatan') DEFAULT 'pelaksanaan',
@@ -129,6 +129,35 @@ try {
         tanggal TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
     $db->exec($sql8);
+
+    // Backward compatibility Views for single underscore and panitia_*
+    $views = [
+        'panitia_susunan'          => 'kepanitiaan__susunan',
+        'panitia_alur_kerja'       => 'kepanitiaan__alur_kerja',
+        'panitia_rapat'            => 'kepanitiaan__rapat',
+        'panitia_keuangan'         => 'kepanitiaan__keuangan',
+        'panitia_kebutuhan'        => 'kepanitiaan__kebutuhan',
+        'panitia_dokumentasi'      => 'kepanitiaan__dokumentasi',
+        'kepanitiaan_susunan'     => 'kepanitiaan__susunan',
+        'kepanitiaan_alur_kerja'  => 'kepanitiaan__alur_kerja',
+        'kepanitiaan_rapat'       => 'kepanitiaan__rapat',
+        'kepanitiaan_keuangan'    => 'kepanitiaan__keuangan',
+        'kepanitiaan_kebutuhan'   => 'kepanitiaan__kebutuhan',
+        'kepanitiaan_dokumentasi' => 'kepanitiaan__dokumentasi',
+    ];
+    foreach ($views as $viewName => $targetTable) {
+        $checkOld = $db->query("SHOW TABLES LIKE '$viewName'")->fetch();
+        $isTable = false;
+        if ($checkOld) {
+            $tableType = $db->query("SHOW FULL TABLES LIKE '$viewName'")->fetch();
+            if ($tableType && isset($tableType[1]) && strtoupper($tableType[1]) === 'BASE TABLE') {
+                $isTable = true;
+            }
+        }
+        if (!$isTable) {
+            $db->exec("CREATE OR REPLACE VIEW `$viewName` AS SELECT * FROM `$targetTable`");
+        }
+    }
 
     // Seed sample Kepanitiaan data if empty
     $check = $db->query("SELECT COUNT(*) FROM kepanitiaan")->fetchColumn();
@@ -160,11 +189,11 @@ try {
             'selesai'
         ]);
 
-        // Seed panitia_susunan if users exist
+        // Seed kepanitiaan__susunan if users exist
         $users = $db->query("SELECT id FROM users LIMIT 3")->fetchAll(PDO::FETCH_COLUMN);
         if (!empty($users)) {
             $roles = ['Ketua Panitia', 'Sekretaris', 'Bendahara'];
-            $stmtSusunan = $db->prepare("INSERT INTO panitia_susunan (kepanitiaan_id, user_id, jabatan, tugas_peran, poin_keaktifan) VALUES (?, ?, ?, ?, ?)");
+            $stmtSusunan = $db->prepare("INSERT INTO kepanitiaan__susunan (kepanitiaan_id, user_id, jabatan, tugas_peran, poin_keaktifan) VALUES (?, ?, ?, ?, ?)");
             foreach ($users as $idx => $uid) {
                 $jbt = $roles[$idx] ?? 'Anggota Panitia';
                 $stmtSusunan->execute([$kepanitiaanId, $uid, $jbt, "Tugas utama sebagai $jbt", 25]);
@@ -172,32 +201,32 @@ try {
         }
 
         // Seed sample financial cash flow & donation
-        $stmtKeuangan = $db->prepare("INSERT INTO panitia_keuangan (kepanitiaan_id, tipe, sumber_jenis, nama_donatur, nominal, tanggal, keterangan) VALUES (?, ?, ?, ?, ?, ?, ?)");
+        $stmtKeuangan = $db->prepare("INSERT INTO kepanitiaan__keuangan (kepanitiaan_id, tipe, sumber_jenis, nama_donatur, nominal, tanggal, keterangan) VALUES (?, ?, ?, ?, ?, ?, ?)");
         $stmtKeuangan->execute([$kepanitiaanId, 'pemasukan', 'donasi_jamaah', 'H. Ahmad Syarif', 5000000.00, date('Y-m-d'), 'Donasi awal untuk acara Isra Miraj']);
         $stmtKeuangan->execute([$kepanitiaanId, 'pemasukan', 'kas_utama_yayasan', NULL, 3000000.00, date('Y-m-d'), 'Subsidi operasional dari Kas Utama Yayasan']);
         $stmtKeuangan->execute([$kepanitiaanId, 'pengeluaran', 'petty_cash', NULL, 450000.00, date('Y-m-d'), 'Pembelian konsumsi dan air mineral rapat koordinasi 1']);
         $stmtKeuangan->execute([$kepanitiaanId, 'pengeluaran', 'belanja_kebutuhan', NULL, 1200000.00, date('Y-m-d'), 'Sewa sound system dan panggung mini']);
 
         // Seed sample workflow task
-        $stmtAlur = $db->prepare("INSERT INTO panitia_alur_kerja (kepanitiaan_id, tahapan, nama_tugas, deskripsi_kebutuhan, tenggat_waktu, status, prioritas, anggaran_estimasi) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+        $stmtAlur = $db->prepare("INSERT INTO kepanitiaan__alur_kerja (kepanitiaan_id, tahapan, nama_tugas, deskripsi_kebutuhan, tenggat_waktu, status, prioritas, anggaran_estimasi) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
         $stmtAlur->execute([$kepanitiaanId, 'persiapan', 'Pengurusan Izin & Undangan Penceramah', 'Menghubungi Ustadz penceramah & sebar undangan ke RT/RW', date('Y-m-d', strtotime('+4 days')), 'proses', 'tinggi', 500000.00]);
         $stmtAlur->execute([$kepanitiaanId, 'pelaksanaan', 'Gladi Bersih & Setting Sound', 'Memastikan panggung, penerangan & sound system siap H-1', date('Y-m-d', strtotime('+8 days')), 'pending', 'tinggi', 1000000.00]);
 
         // Seed sample rapat
-        $stmtRapat = $db->prepare("INSERT INTO panitia_rapat (kepanitiaan_id, judul_rapat, tanggal_rapat, lokasi, agenda, notulensi) VALUES (?, ?, ?, ?, ?, ?)");
+        $stmtRapat = $db->prepare("INSERT INTO kepanitiaan__rapat (kepanitiaan_id, judul_rapat, tanggal_rapat, lokasi, agenda, notulensi) VALUES (?, ?, ?, ?, ?, ?)");
         $stmtRapat->execute([$kepanitiaanId, 'Rapat Koordinasi Perdana', date('Y-m-d H:i:s'), 'Ruang Rapat Masjid', 'Pembagian tugas dan penetapan anggaran awal', 'Hasil rapat menyetujui susunan panitia, pembukaan donasi jamaah, dan batas petty cash operasional. Rapat dipimpin oleh Ketua Panitia.']);
 
         // Seed sample kebutuhan
-        $stmtBth = $db->prepare("INSERT INTO panitia_kebutuhan (kepanitiaan_id, nama_barang, jumlah, satuan, estimasi_biaya, status_pemenuhan, sumber_aset) VALUES (?, ?, ?, ?, ?, ?, ?)");
+        $stmtBth = $db->prepare("INSERT INTO kepanitiaan__kebutuhan (kepanitiaan_id, nama_barang, jumlah, satuan, estimasi_biaya, status_pemenuhan, sumber_aset) VALUES (?, ?, ?, ?, ?, ?, ?)");
         $stmtBth->execute([$kepanitiaanId, 'Kursi Lipat', 100, 'unit', 0, 'tersedia', 'inventaris_masjid']);
         $stmtBth->execute([$kepanitiaanId, 'Spanduk / Banner Utama 4x2m', 2, 'buah', 350000.00, 'dibeli', 'pembelian_baru']);
 
         // Seed sample dokumentasi
-        $stmtDok = $db->prepare("INSERT INTO panitia_dokumentasi (kepanitiaan_id, tahapan, judul_kegiatan, deskripsi, tipe_file) VALUES (?, ?, ?, ?, ?)");
+        $stmtDok = $db->prepare("INSERT INTO kepanitiaan__dokumentasi (kepanitiaan_id, tahapan, judul_kegiatan, deskripsi, tipe_file) VALUES (?, ?, ?, ?, ?)");
         $stmtDok->execute([$kepanitiaanId, 'persiapan', 'Rapat Pembentukan Kepanitiaan', 'Suasana rapat koordinasi pertama pengurus dan jamaah ad hoc.', 'gambar']);
     }
 
-    echo "Setup database kepanitiaan ad-hoc berhasil dijalankan!\n";
+    echo "Setup database kepanitiaan ad-hoc berhasil dijalankan (Hierarki Tree: kepanitiaan__*)!\n";
 } catch (PDOException $e) {
     echo "Error Database Setup Kepanitiaan: " . $e->getMessage() . "\n";
 }

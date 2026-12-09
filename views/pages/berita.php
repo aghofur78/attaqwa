@@ -1,13 +1,20 @@
 <div class="space-y-6" x-data="beritaData()" x-init="initData()">
     
-    <div class="flex justify-between items-center" data-aos="fade-down">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4" data-aos="fade-down">
         <h2 class="text-2xl font-bold text-gray-800">Berita & Publikasi</h2>
-        <?php if (!in_array($_SESSION['role'] ?? '', ['pembina', 'pengawas'])): ?>
-        <button @click="openModal()" class="bg-brand-600 hover:bg-brand-500 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors">
-            <i data-lucide="plus" class="w-4 h-4"></i>
-            <span>Tulis Berita</span>
-        </button>
-        <?php endif; ?>
+        <div class="flex gap-2">
+            <?php if(Security::hasPermission('kategori_berita', 'view')): ?>
+            <a href="<?= BASE_URL ?>/kategori_berita" class="bg-white border border-gray-200 hover:border-brand-300 hover:bg-brand-50 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors shadow-sm">
+                <i data-lucide="tags" class="w-4 h-4 text-brand-500"></i> Kelola Kategori
+            </a>
+            <?php endif; ?>
+            <?php if (!in_array($_SESSION['role'] ?? '', ['pembina', 'pengawas'])): ?>
+            <button @click="openModal()" class="bg-brand-600 hover:bg-brand-500 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors shadow-sm">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Tulis Berita</span>
+            </button>
+            <?php endif; ?>
+        </div>
     </div>
 
     <div class="glass p-6 rounded-xl shadow-sm border border-gray-100" data-aos="fade-up" data-aos-delay="100">
@@ -236,7 +243,7 @@ document.addEventListener('alpine:init', () => {
         initDataTable() {
             beritaTable = $('#beritaTable').DataTable({
                 ajax: {
-                    url: '/attaqwa/api/berita/list',
+                    url: (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/berita/list',
                     dataSrc: 'data'
                 },
                 columns: [
@@ -269,7 +276,7 @@ document.addEventListener('alpine:init', () => {
                             const role = '<?= $_SESSION['role'] ?? '' ?>';
                             const userId = <?= $_SESSION['user_id'] ?? 0 ?>;
                             
-                            const viewBtn = `<a href="/attaqwa/page?id=${data}" target="_blank" class="text-emerald-600 hover:text-emerald-900 mr-2" title="Lihat Tampilan Halaman"><i data-lucide="eye" class="w-4 h-4 inline"></i></a>`;
+                            const viewBtn = `<a href="<?= BASE_URL ?>/page?id=${data}" target="_blank" class="text-emerald-600 hover:text-emerald-900 mr-2" title="Lihat Tampilan Halaman"><i data-lucide="eye" class="w-4 h-4 inline"></i></a>`;
 
                             if (role === 'pembina' || role === 'pengawas') return viewBtn;
                             

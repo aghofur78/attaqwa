@@ -1,7 +1,7 @@
 <?php
 try {
     $dbHeader = Database::getInstance();
-    $navPagesStmt = $dbHeader->query("SELECT b.id, b.judul FROM berita b JOIN kategori_berita k ON b.kategori_id = k.id WHERE k.nama_kategori = 'Halaman' AND b.status = 'publish' ORDER BY b.id ASC");
+    $navPagesStmt = $dbHeader->query("SELECT b.id, b.judul FROM program__berita b JOIN program__berita_kategori k ON b.kategori_id = k.id WHERE k.nama_kategori = 'Halaman' AND b.status = 'publish' ORDER BY b.id ASC");
     $publicNavPages = $navPagesStmt->fetchAll();
 } catch (Exception $e) {
     $publicNavPages = [];
@@ -123,8 +123,12 @@ $todayDateStr = getKemenagDateString();
         }
     </script>
     
+    <script>
+        window.BASE_URL = <?= json_encode(BASE_URL) ?>;
+    </script>
+    
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
-    <link rel="stylesheet" href="/attaqwa/public/css/style.css?v=<?= time() ?>">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/public/css/style.css?v=<?= time() ?>">
     <style>
         body { font-family: 'Outfit', sans-serif; font-size: 15px; }
     </style>
@@ -136,8 +140,34 @@ $todayDateStr = getKemenagDateString();
     <!-- Quill CSS for rendering content -->
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     
-    <script src="/attaqwa/public/js/api.js?v=<?= time() ?>" defer></script>
-    <script src="/attaqwa/public/js/app.js?v=<?= time() ?>" defer></script>
+    <script src="<?= BASE_URL ?>/public/js/api.js?v=<?= time() ?>" defer></script>
+    <script src="<?= BASE_URL ?>/public/js/app.js?v=<?= time() ?>" defer></script>
+    <script>
+        function createDataTable(listName) {
+            return {
+                page: 1,
+                perPage: 10,
+                get paginatedList() {
+                    let list = this[listName] || [];
+                    let start = (this.page - 1) * this.perPage;
+                    return list.slice(start, start + parseInt(this.perPage));
+                },
+                get totalPages() {
+                    let list = this[listName] || [];
+                    return Math.ceil(list.length / this.perPage) || 1;
+                },
+                get totalData() {
+                    return (this[listName] || []).length;
+                },
+                nextPage() {
+                    if (this.page < this.totalPages) this.page++;
+                },
+                prevPage() {
+                    if (this.page > 1) this.page--;
+                }
+            };
+        }
+    </script>
 </head>
 <body class="font-sans antialiased bg-gray-50 text-gray-800 flex flex-col min-h-screen">
     <!-- Top Date Bar -->
@@ -149,16 +179,16 @@ $todayDateStr = getKemenagDateString();
             </div>
             <div class="flex gap-4">
                 <?php if (isset($_SESSION['user_id'])): ?>
-                    <a href="/attaqwa/dashboard" class="hover:text-white transition-colors font-medium flex items-center gap-1">
+                    <a href="<?= BASE_URL ?>/dashboard" class="hover:text-white transition-colors font-medium flex items-center gap-1">
                         <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
                         <span>Dashboard System</span>
                     </a>
                 <?php else: ?>
-                    <a href="/attaqwa/register" class="hover:text-white transition-colors font-medium flex items-center gap-1">
+                    <a href="<?= BASE_URL ?>/register" class="hover:text-white transition-colors font-medium flex items-center gap-1">
                         <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
                         <span>Daftar Jamaah</span>
                     </a>
-                    <a href="/attaqwa/login" class="hover:text-white transition-colors font-medium flex items-center gap-1">
+                    <a href="<?= BASE_URL ?>/login" class="hover:text-white transition-colors font-medium flex items-center gap-1">
                         <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
                         <span>Login</span>
                     </a>
@@ -172,14 +202,14 @@ $todayDateStr = getKemenagDateString();
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16 items-center">
                 <!-- 1. Logo & Judul Yayasan mengarah ke Home (Logo Memenuhi Tinggi Navbar) -->
-                <a href="/attaqwa/home" class="flex-shrink-0 flex items-center gap-3 cursor-pointer h-16 py-0 my-0 hover:opacity-90 transition-opacity">
+                <a href="<?= BASE_URL ?>/home" class="flex-shrink-0 flex items-center gap-3 cursor-pointer h-16 py-0 my-0 hover:opacity-90 transition-opacity">
                     <?php 
                     $displayStyle = $GLOBALS['app_settings']['logo_display_style'] ?? 'keduanya';
                     $bgColor = $GLOBALS['app_settings']['logo_bg_color'] ?? 'transparent';
                     $bgClass = $bgColor === 'white' ? 'bg-white p-0 shadow-sm' : 'drop-shadow-sm';
                     ?>
                     <?php if(!empty($GLOBALS['app_settings']['logo_url']) && in_array($displayStyle, ['keduanya', 'logo_saja'])): ?>
-                        <img src="/attaqwa/<?= Security::escape($GLOBALS['app_settings']['logo_url']) ?>" alt="Logo" class="h-16 max-h-full py-0 my-0 object-contain <?= $bgClass ?>">
+                        <img src="<?= BASE_URL ?>/<?= Security::escape($GLOBALS['app_settings']['logo_url']) ?>" alt="Logo" class="h-16 max-h-full py-0 my-0 object-contain <?= $bgClass ?>">
                     <?php else: ?>
                         <div class="bg-brand-600 p-2 rounded-lg text-white my-auto">
                             <i data-lucide="moon-star" class="h-6 w-6"></i>
@@ -191,12 +221,14 @@ $todayDateStr = getKemenagDateString();
                     <?php endif; ?>
                 </a>
                 
-                <!-- 2. Desktop Menu Navbar (Program, Kepanitiaan, & Data Jamaah) -->
+                <!-- 2. Desktop Menu Navbar (Program, Kepanitiaan, Ketakmiran, & Data Jamaah) -->
                 <div class="hidden md:flex space-x-6 items-center">
-                    <a href="/attaqwa/home" class="text-gray-700 hover:text-brand-600 font-medium transition-colors">Beranda</a>
-                    <a href="/attaqwa/program_kerja" class="text-gray-700 hover:text-brand-600 font-medium transition-colors">Program</a>
-                    <a href="/attaqwa/kepanitiaan_publik" class="text-emerald-700 hover:text-emerald-800 font-bold transition-colors">Kepanitiaan</a>
-                    <a href="/attaqwa/jamaah" class="text-gray-700 hover:text-brand-600 font-medium transition-colors">Data Jamaah</a>
+                    <a href="<?= BASE_URL ?>/home" class="text-gray-700 hover:text-brand-600 font-medium transition-colors">Beranda</a>
+                    <a href="<?= BASE_URL ?>/program_kerja" class="text-gray-700 hover:text-brand-600 font-medium transition-colors">Program</a>
+                    <a href="<?= BASE_URL ?>/kepanitiaan_publik" class="text-gray-700 hover:text-brand-600 font-medium transition-colors">Kepanitiaan</a>
+                    <a href="<?= BASE_URL ?>/ketakmiran_publik" class="text-gray-700 hover:text-brand-600 font-medium transition-colors">Ketakmiran</a>
+                    <a href="<?= BASE_URL ?>/tpq_publik" class="text-gray-700 hover:text-brand-600 font-medium transition-colors">TPQ</a>
+                    <a href="<?= BASE_URL ?>/jamaah" class="text-gray-700 hover:text-brand-600 font-medium transition-colors">Data Jamaah</a>
                 </div>
 
                 <!-- Mobile Menu Button -->
@@ -207,19 +239,19 @@ $todayDateStr = getKemenagDateString();
 
                     <!-- Mobile Dropdown -->
                     <div x-show="mobileMenuOpen" @click.away="mobileMenuOpen = false" x-transition class="absolute top-16 right-0 left-0 bg-white border-b border-gray-200 shadow-lg p-4 space-y-3 z-50">
-                        <a href="/attaqwa/home" class="block text-gray-700 hover:text-brand-600 font-medium py-1">Beranda</a>
-                        <a href="/attaqwa/program_kerja" class="block text-gray-700 hover:text-brand-600 font-medium py-1">Program</a>
-                        <a href="/attaqwa/kepanitiaan_publik" class="block text-emerald-700 hover:text-emerald-800 font-extrabold py-1 flex items-center gap-2">
-                            <i data-lucide="users-2" class="w-4 h-4 text-emerald-600"></i> Kepanitiaan
-                        </a>
-                        <a href="/attaqwa/jamaah" class="block text-gray-700 hover:text-brand-600 font-medium py-1">Data Jamaah</a>
+                        <a href="<?= BASE_URL ?>/home" class="block text-gray-700 hover:text-brand-600 font-medium py-1">Beranda</a>
+                        <a href="<?= BASE_URL ?>/program_kerja" class="block text-gray-700 hover:text-brand-600 font-medium py-1">Program</a>
+                        <a href="<?= BASE_URL ?>/kepanitiaan_publik" class="block text-gray-700 hover:text-brand-600 font-medium py-1">Kepanitiaan</a>
+                        <a href="<?= BASE_URL ?>/ketakmiran_publik" class="block text-gray-700 hover:text-brand-600 font-medium py-1">Ketakmiran</a>
+                        <a href="<?= BASE_URL ?>/tpq_publik" class="block text-gray-700 hover:text-brand-600 font-medium py-1">TPQ</a>
+                        <a href="<?= BASE_URL ?>/jamaah" class="block text-gray-700 hover:text-brand-600 font-medium py-1">Data Jamaah</a>
                         <div class="pt-2 border-t border-gray-100">
                             <?php if (isset($_SESSION['user_id'])): ?>
-                                <a href="/attaqwa/dashboard" class="block text-center px-4 py-2 text-sm font-medium rounded-lg text-white bg-brand-600 shadow-sm">
+                                <a href="<?= BASE_URL ?>/dashboard" class="block text-center px-4 py-2 text-sm font-medium rounded-lg text-white bg-brand-600 shadow-sm">
                                     Dashboard Admin
                                 </a>
                             <?php else: ?>
-                                <a href="/attaqwa/login" class="block text-center px-4 py-2 text-sm font-medium rounded-lg text-brand-600 bg-brand-50 border border-brand-200">
+                                <a href="<?= BASE_URL ?>/login" class="block text-center px-4 py-2 text-sm font-medium rounded-lg text-brand-600 bg-brand-50 border border-brand-200">
                                     Admin Login
                                 </a>
                             <?php endif; ?>

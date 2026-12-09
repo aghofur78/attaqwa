@@ -1,5 +1,6 @@
 <?php
 $action = $_GET['action'] ?? $urlParts[2] ?? '';
+if (empty($action) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') { $action = 'list'; }
 $db = Database::getInstance();
 $payload = json_decode(file_get_contents('php://input'), true) ?? [];
 
@@ -8,7 +9,7 @@ if ($action === 'list') {
         http_response_code(405); exit;
     }
     
-    $stmt = $db->query("SELECT * FROM kategori_aset ORDER BY id DESC");
+    $stmt = $db->query("SELECT * FROM aset__kategori ORDER BY id DESC");
     $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
     echo json_encode(['data' => $data]);
@@ -21,7 +22,7 @@ if ($action === 'get') {
     }
     
     $id = intval($_GET['id'] ?? 0);
-    $stmt = $db->prepare("SELECT * FROM kategori_aset WHERE id = ?");
+    $stmt = $db->prepare("SELECT * FROM aset__kategori WHERE id = ?");
     $stmt->execute([$id]);
     $data = $stmt->fetch(PDO::FETCH_ASSOC);
     
@@ -51,10 +52,10 @@ if ($action === 'save') {
     }
     
     if ($id > 0) {
-        $stmt = $db->prepare("UPDATE kategori_aset SET kode_kategori = ?, nama_kategori = ?, keterangan = ? WHERE id = ?");
+        $stmt = $db->prepare("UPDATE aset__kategori SET kode_kategori = ?, nama_kategori = ?, keterangan = ? WHERE id = ?");
         $stmt->execute([$kode_kategori, $nama_kategori, $keterangan, $id]);
     } else {
-        $stmt = $db->prepare("INSERT INTO kategori_aset (kode_kategori, nama_kategori, keterangan) VALUES (?, ?, ?)");
+        $stmt = $db->prepare("INSERT INTO aset__kategori (kode_kategori, nama_kategori, keterangan) VALUES (?, ?, ?)");
         $stmt->execute([$kode_kategori, $nama_kategori, $keterangan]);
     }
     
@@ -71,7 +72,7 @@ if ($action === 'delete') {
     
     if ($id > 0) {
         try {
-            $stmt = $db->prepare("DELETE FROM kategori_aset WHERE id = ?");
+            $stmt = $db->prepare("DELETE FROM aset__kategori WHERE id = ?");
             $stmt->execute([$id]);
             echo json_encode(['status' => 'success', 'message' => 'Data berhasil dihapus']);
         } catch (PDOException $e) {

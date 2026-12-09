@@ -22,7 +22,7 @@ try {
     $detail = $stmt2->fetch();
     echo "Loaded Event: " . $detail['nama_kepanitiaan'] . "\n";
 
-    $stmtKeuangan = $db->prepare("SELECT COUNT(*) FROM panitia_keuangan WHERE kepanitiaan_id = ?");
+    $stmtKeuangan = $db->prepare("SELECT COUNT(*) FROM kepanitiaan__keuangan WHERE kepanitiaan_id = ?");
     $stmtKeuangan->execute([$kId]);
     echo "Total Keuangan Transaksi: " . $stmtKeuangan->fetchColumn() . "\n";
 

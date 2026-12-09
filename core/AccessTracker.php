@@ -50,18 +50,18 @@ class AccessTracker {
             $currentPage = !empty($url) ? rtrim($url, '/') : 'home';
 
             // Check if session record exists
-            $stmtCheck = $db->prepare("SELECT id FROM user_access_logs WHERE session_id = ? ORDER BY id DESC LIMIT 1");
+            $stmtCheck = $db->prepare("SELECT id FROM kelola__logs WHERE session_id = ? ORDER BY id DESC LIMIT 1");
             $stmtCheck->execute([$sessionId]);
             $existing = $stmtCheck->fetch();
 
             if ($existing) {
-                $stmtUp = $db->prepare("UPDATE user_access_logs SET 
+                $stmtUp = $db->prepare("UPDATE kelola__logs SET 
                     user_id = ?, username = ?, role = ?, ip_address = ?, user_agent = ?, 
                     device_type = ?, browser_name = ?, current_page = ?, request_method = ?, 
                     is_logged_in = ?, last_activity = NOW() WHERE id = ?");
                 $stmtUp->execute([$userId, $username, $role, $ip, $userAgent, $deviceType, $browserName, $currentPage, $method, $isLoggedIn, $existing['id']]);
             } else {
-                $stmtIns = $db->prepare("INSERT INTO user_access_logs 
+                $stmtIns = $db->prepare("INSERT INTO kelola__logs 
                     (session_id, user_id, username, role, ip_address, user_agent, device_type, browser_name, current_page, request_method, is_logged_in, last_activity) 
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
                 $stmtIns->execute([$sessionId, $userId, $username, $role, $ip, $userAgent, $deviceType, $browserName, $currentPage, $method, $isLoggedIn]);

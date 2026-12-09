@@ -15,7 +15,7 @@
             <template x-if="viewMode === 'list' && canManageUsers">
                 <div class="flex items-center gap-2">
                     <?php if (($_SESSION['role'] ?? '') === 'superadmin'): ?>
-                    <a href="/attaqwa/roles" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-medium transition-all shadow-sm">
+                    <a href="<?= BASE_URL ?>/roles" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-medium transition-all shadow-sm">
                         <i data-lucide="shield-check" class="w-4 h-4"></i>
                         <span class="hidden sm:inline">Kelola Hak Akses Role</span>
                     </a>
@@ -497,7 +497,7 @@
                                     <li>Kolom opsional: <code>full_name, email, nik, phone_number, socio_economic_status, mustahik_category, admin_notes</code>.</li>
                                 </ul>
                                 <div class="pt-1">
-                                    <a href="/attaqwa/api/users/download_template" class="inline-flex items-center gap-1.5 text-blue-700 font-bold hover:underline">
+                                    <a href="<?= BASE_URL ?>/api/users/download_template" class="inline-flex items-center gap-1.5 text-blue-700 font-bold hover:underline">
                                         <i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh Template CSV Resmi
                                     </a>
                                 </div>
@@ -609,30 +609,39 @@ document.addEventListener('alpine:init', () => {
         },
 
         initDataTable() {
+            const self = this;
+            if (dtTable) {
+                try { dtTable.destroy(); } catch(e) {}
+            }
             dtTable = $('#usersTable').DataTable({
                 ajax: {
-                    url: '/attaqwa/api/users/list',
+                    url: (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/users/list',
                     dataSrc: (json) => {
-                        this.rawUsersData = json.data || [];
-                        this.calculateStats(json.data || []);
-                        return json.data || [];
+                        const list = (json && json.data) ? json.data : [];
+                        self.rawUsersData = list;
+                        self.calculateStats(list);
+                        self.loading = false;
+                        return list;
                     }
                 },
                 columns: [
                     { data: null, render: (data, type, row, meta) => meta.row + 1 },
                     { 
                         data: null,
-                        render: data => {
-                            const name = data.full_name || data.username;
-                            const email = data.email ? `<div class="text-xs text-gray-500">${data.email}</div>` : '';
+                        render: (data, type, row) => {
+                            const u = row || data || {};
+                            const name = u.full_name || u.username || 'User';
+                            const email = u.email ? `<div class="text-xs text-gray-500">${u.email}</div>` : '';
+                            const uname = u.username ? `@${u.username}` : '';
+                            const initials = (name || 'US').substring(0, 2).toUpperCase();
                             return `
                                 <div class="flex items-center gap-3">
                                     <div class="w-8 h-8 rounded-full bg-brand-100 text-brand-700 font-bold flex items-center justify-center text-xs">
-                                        ${name.substring(0,2).toUpperCase()}
+                                        ${initials}
                                     </div>
                                     <div>
                                         <div class="font-bold text-gray-900">${name}</div>
-                                        <div class="text-xs text-gray-400">@${data.username}</div>
+                                        <div class="text-xs text-gray-400">${uname}</div>
                                         ${email}
                                     </div>
                                 </div>
@@ -641,27 +650,30 @@ document.addEventListener('alpine:init', () => {
                     },
                     { 
                         data: null,
-                        render: data => {
-                            const phone = data.phone_number || '-';
-                            const nik = data.nik ? `<div class="text-xs text-gray-400 font-mono">NIK: ${data.nik}</div>` : '';
+                        render: (data, type, row) => {
+                            const u = row || data || {};
+                            const phone = u.phone_number || '-';
+                            const nik = u.nik ? `<div class="text-xs text-gray-400 font-mono">NIK: ${u.nik}</div>` : '';
                             return `<div><span class="text-xs text-gray-700 font-medium">${phone}</span>${nik}</div>`;
                         }
                     },
                     { 
                         data: 'role',
                         render: data => {
-                            const isOrgan = ['pembina', 'pengurus', 'pengawas'].includes((data||'').toLowerCase());
+                            const r = data || 'anggota';
+                            const isOrgan = ['pembina', 'pengurus', 'pengawas'].includes(r.toLowerCase());
                             const color = isOrgan ? 'bg-indigo-100 text-indigo-800 border-indigo-200' : 'bg-gray-100 text-gray-700 border-gray-200';
-                            return `<span class="px-2.5 py-1 text-xs font-semibold rounded-full border capitalize ${color}">${data}</span>`;
+                            return `<span class="px-2.5 py-1 text-xs font-semibold rounded-full border capitalize ${color}">${r}</span>`;
                         }
                     },
                     {
                         data: null,
-                        render: data => {
-                            const status = data.socio_economic_status || 'Muzakki';
+                        render: (data, type, row) => {
+                            const u = row || data || {};
+                            const status = u.socio_economic_status || 'Muzakki';
                             let badge = '';
                             if (status === 'Mustahik') {
-                                const cat = data.mustahik_category ? ` (${data.mustahik_category})` : '';
+                                const cat = u.mustahik_category ? ` (${u.mustahik_category})` : '';
                                 badge = `<span class="px-2.5 py-1 bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold rounded-full">Mustahik${cat}</span>`;
                             } else if (status === 'Munfiq') {
                                 badge = `<span class="px-2.5 py-1 bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold rounded-full">Munfiq</span>`;
@@ -699,9 +711,8 @@ document.addEventListener('alpine:init', () => {
                     if (typeof lucide !== 'undefined') lucide.createIcons();
                 },
                 initComplete: () => {
-                    this.loading = false;
-                },
-                language: { url: '/attaqwa/public/js/i18n/id.json' }
+                    self.loading = false;
+                }
             });
         },
 
@@ -774,7 +785,7 @@ document.addEventListener('alpine:init', () => {
 
         switchToList() {
             if (!this.canManageUsers || (this.isEditSelf && !this.canManageUsers)) {
-                window.location.href = '/attaqwa/dashboard';
+                window.location.href = (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/dashboard';
                 return;
             }
             this.isEditSelf = false;
@@ -838,7 +849,7 @@ document.addEventListener('alpine:init', () => {
                         showConfirmButton: false 
                     });
                     if (!this.canManageUsers) {
-                        setTimeout(() => { window.location.href = '/attaqwa/dashboard'; }, 1800);
+                        setTimeout(() => { window.location.href = (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/dashboard'; }, 1800);
                     } else {
                         this.switchToList();
                     }
@@ -867,7 +878,7 @@ document.addEventListener('alpine:init', () => {
             formData.append('csrf_token', csrfToken);
 
             try {
-                const response = await fetch('/attaqwa/api/users/import', {
+                const response = await fetch((typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/users/import', {
                     method: 'POST',
                     body: formData
                 });

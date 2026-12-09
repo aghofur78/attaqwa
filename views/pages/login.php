@@ -106,9 +106,9 @@ $isGoogleOauthConfigured = !empty($configuredGoogleClientId) && $configuredGoogl
             <div class="text-center pt-3 border-t border-gray-100 flex flex-col gap-2">
                 <p class="text-xs text-gray-500">
                     Belum memiliki akun jamaah? 
-                    <a href="/attaqwa/register" class="font-bold text-brand-600 hover:text-brand-800 hover:underline">Daftar di sini</a>
+                    <a href="<?= BASE_URL ?>/register" class="font-bold text-brand-600 hover:text-brand-800 hover:underline">Daftar di sini</a>
                 </p>
-                <a href="/attaqwa/home" class="text-xs text-gray-400 hover:text-gray-600 transition-colors">← Kembali ke Beranda Utama</a>
+                <a href="<?= BASE_URL ?>/home" class="text-xs text-gray-400 hover:text-gray-600 transition-colors">← Kembali ke Beranda Utama</a>
             </div>
         </form>
     </div>
@@ -154,7 +154,7 @@ document.addEventListener('alpine:init', () => {
                         showConfirmButton: false,
                         timer: 1500
                     }).then(() => {
-                        window.location.href = '/attaqwa/dashboard';
+                        window.location.href = (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/dashboard';
                     });
                 } else {
                     Swal.fire('Gagal Login', res.message || 'Username/Password/Captcha salah', 'error');
@@ -237,7 +237,7 @@ document.addEventListener('alpine:init', () => {
                                                     timer: 1500,
                                                     showConfirmButton: false
                                                 }).then(() => {
-                                                    window.location.href = '/attaqwa/dashboard';
+                                                    window.location.href = (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/dashboard';
                                                 });
                                             } else {
                                                 Swal.fire('Gagal Login Google', res.message || 'Terjadi kesalahan otentikasi', 'error');
@@ -343,7 +343,7 @@ document.addEventListener('alpine:init', () => {
                                 timer: 1500,
                                 showConfirmButton: false
                             }).then(() => {
-                                window.location.href = '/attaqwa/dashboard';
+                                window.location.href = (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/dashboard';
                             });
                         } else {
                             Swal.fire('Gagal Login Google', res.message || 'Terjadi kesalahan otentikasi', 'error');
@@ -403,7 +403,7 @@ function handleLoginGoogleCredential(response) {
                     timer: 1500,
                     showConfirmButton: false
                 }).then(() => {
-                    window.location.href = '/attaqwa/dashboard';
+                    window.location.href = (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/dashboard';
                 });
             }
         });

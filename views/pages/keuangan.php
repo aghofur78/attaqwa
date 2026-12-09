@@ -1,12 +1,19 @@
 <?php
 $db = Database::getInstance();
-$kategoriStmt = $db->query("SELECT * FROM kategori_dana ORDER BY jenis, nama_kategori");
+$kategoriStmt = $db->query("SELECT * FROM keuangan__kategori_dana ORDER BY jenis, nama_kategori");
 $kategoriData = $kategoriStmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
 <div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
     <div>
         <h2 class="text-2xl font-bold text-gray-800">Sistem Keuangan ISAK 35</h2>
         <p class="text-gray-600 text-sm mt-1">Kelola kas, utang piutang, dan cetak laporan keuangan sesuai standar ISAK 35.</p>
+    </div>
+    <div class="flex gap-2">
+        <?php if(Security::hasPermission('kategori_dana', 'view')): ?>
+        <a href="<?= BASE_URL ?>/kategori_dana" class="bg-white border border-gray-200 hover:border-brand-300 hover:bg-brand-50 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors shadow-sm">
+            <i data-lucide="tags" class="w-4 h-4 text-brand-500"></i> Kelola Kategori
+        </a>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -234,7 +241,7 @@ function keuanganApp() {
             this.dtKas = $('#tableKas').DataTable({
                 autoWidth: false,
                 ajax: {
-                    url: '/attaqwa/api/keuangan/list_kas',
+                    url: (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/keuangan/list_kas',
                     type: 'POST',
                     data: function(d) { d.csrf_token = api.csrfToken; },
                     dataSrc: function(json) { return json.data || []; }
@@ -265,7 +272,6 @@ function keuanganApp() {
                     }}
                 ],
                 order: [[0, 'desc']],
-                language: { url: '/attaqwa/public/js/i18n/id.json' },
                 drawCallback: function() {
                     if (window.lucide) { lucide.createIcons(); }
                 }
@@ -286,7 +292,7 @@ function keuanganApp() {
             this.dtUP = $('#tableUP').DataTable({
                 autoWidth: false,
                 ajax: {
-                    url: '/attaqwa/api/keuangan/list_utang_piutang',
+                    url: (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/keuangan/list_utang_piutang',
                     type: 'POST',
                     data: function(d) { d.csrf_token = api.csrfToken; },
                     dataSrc: function(json) { return json.data || []; }
@@ -312,7 +318,6 @@ function keuanganApp() {
                     }}
                 ],
                 order: [[0, 'desc']],
-                language: { url: '/attaqwa/public/js/i18n/id.json' },
                 drawCallback: function() {
                     if (window.lucide) { lucide.createIcons(); }
                 }
@@ -346,7 +351,7 @@ function keuanganApp() {
         },
 
         async downloadTemplateKas() {
-            window.location.href = '/attaqwa/api/keuangan/download_template_kas';
+            window.location.href = (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/keuangan/download_template_kas';
         },
 
         async importKas(event) {
@@ -358,7 +363,7 @@ function keuanganApp() {
             formData.append('csrf_token', api.csrfToken);
             
             try {
-                let res = await fetch('/attaqwa/api/keuangan/import_kas', {
+                let res = await fetch((typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/keuangan/import_kas', {
                     method: 'POST',
                     body: formData
                 });

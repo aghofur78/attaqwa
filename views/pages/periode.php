@@ -111,7 +111,7 @@ document.addEventListener('alpine:init', () => {
         initDataTable() {
             dtTable = $('#periodeTable').DataTable({
                 ajax: {
-                    url: '/attaqwa/api/periode/list',
+                    url: (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/periode/list',
                     dataSrc: 'data'
                 },
                 columns: [
@@ -150,8 +150,7 @@ document.addEventListener('alpine:init', () => {
                     setTimeout(() => {
                         if (periodeTable) periodeTable.columns.adjust().draw(false);
                     }, 100);
-                },
-                language: { url: '/attaqwa/public/js/i18n/id.json' }
+                }
             });
         },
 

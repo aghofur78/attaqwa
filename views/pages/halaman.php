@@ -1,6 +1,6 @@
 <?php
 $db = Database::getInstance();
-$katStmt = $db->query("SELECT id FROM kategori_berita WHERE LOWER(nama_kategori) = 'halaman'");
+$katStmt = $db->query("SELECT id FROM program__berita_kategori WHERE LOWER(nama_kategori) = 'halaman'");
 $halamanKatId = $katStmt->fetchColumn() ?: 6;
 $canManageHalaman = Security::hasPermission('halaman', 'manage') || Security::hasPermission('berita', 'manage');
 ?>
@@ -169,7 +169,7 @@ document.addEventListener('alpine:init', () => {
         initDataTable() {
             dtTable = $('#halamanTable').DataTable({
                 ajax: {
-                    url: '/attaqwa/api/berita/list',
+                    url: (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/berita/list',
                     dataSrc: (json) => {
                         return (json.data || []).filter(item => item.kategori_id == halamanKatId || item.nama_kategori === 'Halaman');
                     }
@@ -197,7 +197,7 @@ document.addEventListener('alpine:init', () => {
                         render: function(data, type, row) {
                             return `
                                 <div class="flex items-center justify-center gap-2">
-                                    <a href="/attaqwa/page?id=${data}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 text-xs font-semibold flex items-center gap-1 transition-colors" title="Lihat Tampilan Publik">
+                                    <a href="<?= BASE_URL ?>/page?id=${data}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 text-xs font-semibold flex items-center gap-1 transition-colors" title="Lihat Tampilan Publik">
                                         <i data-lucide="external-link" class="w-3.5 h-3.5 inline"></i>
                                         <span>Lihat</span>
                                     </a>
@@ -218,8 +218,7 @@ document.addEventListener('alpine:init', () => {
                 initComplete: () => {
                     this.loading = false;
                     setTimeout(() => dtTable && dtTable.columns.adjust().draw(false), 100);
-                },
-                language: { url: '/attaqwa/public/js/i18n/id.json' }
+                }
             });
         },
 

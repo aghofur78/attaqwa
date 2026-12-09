@@ -1,6 +1,6 @@
 <?php
 $db = Database::getInstance();
-$kategoriStmt = $db->query("SELECT * FROM kategori_program ORDER BY id ASC");
+$kategoriStmt = $db->query("SELECT * FROM program__kategori ORDER BY id ASC");
 $kategoriData = $kategoriStmt->fetchAll(PDO::FETCH_ASSOC);
 $canManageProgram = Security::hasPermission('program', 'manage');
 ?>
@@ -17,8 +17,13 @@ $canManageProgram = Security::hasPermission('program', 'manage');
             <h2 class="text-2xl font-bold text-gray-800">Manajemen Program Kerja</h2>
             <p class="text-sm text-gray-500 mt-1">Kelola data program kerja dan penganggaran kegiatan yayasan.</p>
         </div>
-        <div class="flex gap-2">
-            <a href="/attaqwa/program_kerja" target="_blank" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 border border-brand-200 px-3 py-2 rounded-xl transition-colors">
+        <div class="flex flex-wrap justify-end gap-2">
+            <?php if(Security::hasPermission('kategori_program', 'view')): ?>
+            <a href="<?= BASE_URL ?>/kategori_program" class="bg-white border border-gray-200 hover:border-brand-300 hover:bg-brand-50 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors shadow-sm">
+                <i data-lucide="tags" class="w-4 h-4 text-brand-500"></i> Kelola Kategori
+            </a>
+            <?php endif; ?>
+            <a href="<?= BASE_URL ?>/program_kerja" target="_blank" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 border border-brand-200 px-3 py-2 rounded-xl transition-colors">
                 <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                 <span>Lihat Halaman Publik</span>
             </a>
@@ -186,7 +191,7 @@ document.addEventListener('alpine:init', () => {
         initDataTable() {
             programTable = $('#programTable').DataTable({
                 ajax: {
-                    url: '/attaqwa/api/program/list',
+                    url: (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/program/list',
                     data: (d) => {
                         d.kategori_id = this.filterKategori;
                         d.status = this.filterStatus;
@@ -215,7 +220,7 @@ document.addEventListener('alpine:init', () => {
                         render: function(data) {
                             return `
                                 <div class="flex items-center justify-center gap-1.5">
-                                    <a href="/attaqwa/kepanitiaan?id=${data}" class="p-1.5 text-emerald-600 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors" title="Kelola Panitia & Laporan Terbuka"><i data-lucide="users-2" class="w-4 h-4"></i></a>
+                                    <a href="<?= BASE_URL ?>/kepanitiaan?id=${data}" class="p-1.5 text-emerald-600 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors" title="Kelola Panitia & Laporan Terbuka"><i data-lucide="users-2" class="w-4 h-4"></i></a>
                                     <button onclick="editProgram(${data})" class="p-1.5 text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors" title="Edit Program"><i data-lucide="edit" class="w-4 h-4"></i></button>
                                     <button onclick="deleteProgram(${data})" class="p-1.5 text-red-600 hover:text-red-800 bg-red-50 hover:bg-red-100 rounded-lg transition-colors" title="Hapus Program"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                                 </div>
@@ -223,8 +228,7 @@ document.addEventListener('alpine:init', () => {
                         }
                     }
                 ],
-                drawCallback: () => lucide.createIcons(),
-                language: { url: '/attaqwa/public/js/i18n/id.json' }
+                drawCallback: () => lucide.createIcons()
             });
         },
 

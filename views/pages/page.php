@@ -6,30 +6,30 @@ $titleQuery = trim($_GET['title'] ?? $_GET['name'] ?? '');
 $pageData = null;
 if ($id > 0) {
     $stmt = $db->prepare("SELECT b.*, k.nama_kategori, u.username as penulis 
-                          FROM berita b 
-                          LEFT JOIN kategori_berita k ON b.kategori_id = k.id 
-                          LEFT JOIN users u ON b.penulis_id = u.id 
+                          FROM program__berita b 
+                          LEFT JOIN program__berita_kategori k ON b.kategori_id = k.id 
+                          LEFT JOIN kelola__users u ON b.penulis_id = u.id 
                           WHERE b.id = ? AND b.status = 'publish'");
     $stmt->execute([$id]);
     $pageData = $stmt->fetch();
 } elseif ($titleQuery !== '') {
     $cleanTitle = str_replace('-', ' ', $titleQuery);
     $stmt = $db->prepare("SELECT b.*, k.nama_kategori, u.username as penulis 
-                          FROM berita b 
-                          LEFT JOIN kategori_berita k ON b.kategori_id = k.id 
-                          LEFT JOIN users u ON b.penulis_id = u.id 
+                          FROM program__berita b 
+                          LEFT JOIN program__berita_kategori k ON b.kategori_id = k.id 
+                          LEFT JOIN kelola__users u ON b.penulis_id = u.id 
                           WHERE LOWER(b.judul) LIKE LOWER(?) AND b.status = 'publish'");
     $stmt->execute(['%' . $cleanTitle . '%']);
     $pageData = $stmt->fetch();
 }
 
 // Fetch all Halaman category pages for sidebar navigation
-$allHalamanStmt = $db->query("SELECT b.id, b.judul FROM berita b JOIN kategori_berita k ON b.kategori_id = k.id WHERE k.nama_kategori = 'Halaman' AND b.status = 'publish' ORDER BY b.id ASC");
+$allHalamanStmt = $db->query("SELECT b.id, b.judul FROM program__berita b JOIN program__berita_kategori k ON b.kategori_id = k.id WHERE k.nama_kategori = 'Halaman' AND b.status = 'publish' ORDER BY b.id ASC");
 $allHalaman = $allHalamanStmt->fetchAll();
 
 if (!$pageData && !empty($allHalaman)) {
     // Default to first page if invalid id or title
-    header("Location: /attaqwa/page?id=" . $allHalaman[0]['id']);
+    header("Location: " . BASE_URL . "/page?id=" . $allHalaman[0]['id']);
     exit;
 }
 ?>
@@ -41,7 +41,7 @@ if (!$pageData && !empty($allHalaman)) {
             <nav class="flex text-sm text-gray-500 mb-6" aria-label="Breadcrumb">
                 <ol class="inline-flex items-center space-x-1 md:space-x-3">
                     <li class="inline-flex items-center">
-                        <a href="/attaqwa/home" class="hover:text-brand-600 inline-flex items-center gap-1">
+                        <a href="<?= BASE_URL ?>/home" class="hover:text-brand-600 inline-flex items-center gap-1">
                             <i data-lucide="home" class="w-4 h-4"></i>
                             Beranda
                         </a>
@@ -82,7 +82,7 @@ if (!$pageData && !empty($allHalaman)) {
                                 );
                                 ?>
                                 <?php if ($canEditThisPage): ?>
-                                    <a href="/attaqwa/halaman?edit_id=<?= $pageData['id'] ?>" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white hover:bg-brand-700 shadow-sm transition-all hover:shadow">
+                                    <a href="<?= BASE_URL ?>/halaman?edit_id=<?= $pageData['id'] ?>" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white hover:bg-brand-700 shadow-sm transition-all hover:shadow">
                                         <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
                                         <span>Edit Halaman Ini</span>
                                     </a>
@@ -121,7 +121,7 @@ if (!$pageData && !empty($allHalaman)) {
                         <ul class="space-y-2">
                             <?php foreach ($allHalaman as $hItem): ?>
                                 <li>
-                                    <a href="/attaqwa/page?id=<?= $hItem['id'] ?>" 
+                                    <a href="<?= BASE_URL ?>/page?id=<?= $hItem['id'] ?>" 
                                        class="flex items-center justify-between p-3 rounded-xl transition-all text-sm font-medium <?= $hItem['id'] == $pageData['id'] ? 'bg-brand-50 text-brand-700 font-bold border border-brand-200 shadow-sm' : 'text-gray-600 hover:bg-gray-50 hover:text-brand-600' ?>">
                                         <span><?= Security::escape($hItem['judul']) ?></span>
                                         <i data-lucide="chevron-right" class="w-4 h-4 <?= $hItem['id'] == $pageData['id'] ? 'text-brand-600' : 'opacity-40' ?>"></i>
@@ -137,7 +137,7 @@ if (!$pageData && !empty($allHalaman)) {
                 <i data-lucide="file-x" class="w-16 h-16 mx-auto text-gray-300 mb-4"></i>
                 <h3 class="text-xl font-bold text-gray-800 mb-2">Halaman Tidak Ditemukan</h3>
                 <p class="text-gray-500 mb-6">Halaman yang Anda cari tidak tersedia atau belum dipublikasikan.</p>
-                <a href="/attaqwa/home" class="inline-flex items-center gap-2 bg-brand-600 text-white px-6 py-2.5 rounded-full font-medium hover:bg-brand-700 transition-colors">
+                <a href="<?= BASE_URL ?>/home" class="inline-flex items-center gap-2 bg-brand-600 text-white px-6 py-2.5 rounded-full font-medium hover:bg-brand-700 transition-colors">
                     <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Beranda
                 </a>
             </div>

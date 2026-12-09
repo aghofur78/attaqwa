@@ -1,5 +1,6 @@
 <?php
 $action = $_GET['action'] ?? $urlParts[2] ?? '';
+if (empty($action) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') { $action = 'list'; }
 $db = Database::getInstance();
 $payload = json_decode(file_get_contents('php://input'), true) ?? [];
 
@@ -16,7 +17,7 @@ if ($action === 'list') {
         exit;
     }
     
-    $stmt = $db->prepare("SELECT * FROM dokumen_konten WHERE kategori = ? ORDER BY bab_ke ASC");
+    $stmt = $db->prepare("SELECT * FROM persuratan__dokumen_konten WHERE kategori = ? ORDER BY bab_ke ASC");
     $stmt->execute([$kategori]);
     $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
@@ -30,7 +31,7 @@ if ($action === 'get') {
     }
     
     $id = intval($_GET['id'] ?? 0);
-    $stmt = $db->prepare("SELECT * FROM dokumen_konten WHERE id = ?");
+    $stmt = $db->prepare("SELECT * FROM persuratan__dokumen_konten WHERE id = ?");
     $stmt->execute([$id]);
     $data = $stmt->fetch(PDO::FETCH_ASSOC);
     
@@ -81,7 +82,7 @@ if ($action === 'save') {
     }
     
     if ($id > 0) {
-        $stmt = $db->prepare("UPDATE dokumen_konten SET judul_bab = ?, konten = ?, last_updated_by = ? WHERE id = ?");
+        $stmt = $db->prepare("UPDATE persuratan__dokumen_konten SET judul_bab = ?, konten = ?, last_updated_by = ? WHERE id = ?");
         $stmt->execute([$judul_bab, $konten, $user_id, $id]);
         echo json_encode(['status' => 'success', 'message' => 'Dokumen berhasil disimpan']);
     } else {

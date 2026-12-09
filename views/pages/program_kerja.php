@@ -5,8 +5,8 @@ $db = Database::getInstance();
 $publicPrograms = [];
 try {
     $pStmt = $db->query("SELECT p.*, kp.nama_kategori as nama_kategori_program 
-                         FROM program p 
-                         LEFT JOIN kategori_program kp ON p.kategori_id = kp.id 
+                         FROM program__master p 
+                         LEFT JOIN program__kategori kp ON p.kategori_id = kp.id 
                          ORDER BY p.id DESC");
     $publicPrograms = $pStmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) {}

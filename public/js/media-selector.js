@@ -202,7 +202,8 @@ window.MediaSelector = {
                 formData.append('csrf_token', csrfToken);
 
                 try {
-                    const response = await fetch('/attaqwa/api/media/upload', {
+                    const baseUrl = (typeof window.BASE_URL !== 'undefined') ? window.BASE_URL : '';
+                    const response = await fetch(baseUrl + '/api/media/upload', {
                         method: 'POST',
                         body: formData,
                         headers: {
@@ -254,7 +255,8 @@ window.MediaSelector = {
         grid.innerHTML = '';
 
         try {
-            const response = await fetch('/attaqwa/api/media/list');
+            const baseUrl = (typeof window.BASE_URL !== 'undefined') ? window.BASE_URL : '';
+            const response = await fetch(baseUrl + '/api/media/list');
             const res = await response.json();
             loading.classList.add('hidden');
 

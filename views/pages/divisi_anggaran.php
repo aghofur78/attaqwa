@@ -178,7 +178,7 @@ file_proposal: '',
                 let self = this;
                 dtTable = $('#dataTable').DataTable({
                     ajax: {
-                        url: '/attaqwa/api/pengurus?type=divisi_anggaran&action=list',
+                        url: (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/pengurus?type=divisi_anggaran&action=list',
                         dataSrc: function(json) {
                             self.extractDivisi(json.data);
                             return json.data;
@@ -204,7 +204,7 @@ file_proposal: '',
                 if(data === 'Direvisi' || data === 'Ditinjau' || data === 'Diajukan') badgeClass = 'bg-yellow-100 text-yellow-800';
                 return `<span class='px-2 py-1 rounded text-xs font-semibold ${badgeClass}'>${data}</span>`;
             }},
-{ data: 'file_proposal', render: (data) => data ? `<a href='/attaqwa/${data}' target='_blank' class='inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-50 text-brand-700 hover:bg-brand-100 rounded-lg text-xs font-semibold transition-colors'><i data-lucide='file-down' class='w-3.5 h-3.5'></i> Unduh Proposal</a>` : '-' },
+{ data: 'file_proposal', render: (data) => data ? `<a href='<?= BASE_URL ?>/${data}' target='_blank' class='inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-50 text-brand-700 hover:bg-brand-100 rounded-lg text-xs font-semibold transition-colors'><i data-lucide='file-down' class='w-3.5 h-3.5'></i> Unduh Proposal</a>` : '-' },
 { 
         data: 'id', 
         render: (data, type, row) => `
@@ -304,7 +304,7 @@ file_proposal: '',
                     });
 
                     // Using fetch directly since api.js might send application/json by default
-                    const response = await fetch('/attaqwa/api/pengurus?type=divisi_anggaran&action=save', {
+                    const response = await fetch((typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/pengurus?type=divisi_anggaran&action=save', {
                         method: 'POST',
                         body: formPayload
                     });

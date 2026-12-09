@@ -37,7 +37,7 @@ try {
     switch ($action) {
         // --- KATEGORI DANA ---
         case 'list_kategori_dana':
-            $stmt = $db->query("SELECT * FROM kategori_dana ORDER BY jenis, nama_kategori");
+            $stmt = $db->query("SELECT * FROM keuangan__kategori_dana ORDER BY jenis, nama_kategori");
             $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
             echo json_encode(['status' => 'success', 'data' => $data]);
             break;
@@ -48,7 +48,7 @@ try {
             $ket = $_POST['keterangan'] ?? '';
             if (empty($nama)) throw new Exception('Nama kategori wajib diisi');
             
-            $stmt = $db->prepare("INSERT INTO kategori_dana (nama_kategori, jenis, keterangan) VALUES (?, ?, ?)");
+            $stmt = $db->prepare("INSERT INTO keuangan__kategori_dana (nama_kategori, jenis, keterangan) VALUES (?, ?, ?)");
             $stmt->execute([$nama, $jenis, $ket]);
             echo json_encode(['status' => 'success', 'message' => 'Kategori berhasil ditambahkan']);
             break;
@@ -56,18 +56,18 @@ try {
         case 'delete_kategori_dana':
             $id = $_POST['id'] ?? 0;
             // Cek apakah dipakai di kas
-            $cek = $db->prepare("SELECT COUNT(*) FROM kas WHERE kategori_dana_id = ?");
+            $cek = $db->prepare("SELECT COUNT(*) FROM keuangan__kas WHERE kategori_dana_id = ?");
             $cek->execute([$id]);
             if ($cek->fetchColumn() > 0) throw new Exception('Kategori tidak bisa dihapus karena sedang digunakan');
             
-            $stmt = $db->prepare("DELETE FROM kategori_dana WHERE id = ?");
+            $stmt = $db->prepare("DELETE FROM keuangan__kategori_dana WHERE id = ?");
             $stmt->execute([$id]);
             echo json_encode(['status' => 'success']);
             break;
 
         // --- KAS ---
         case 'list_kas':
-            $stmt = $db->prepare("SELECT k.*, kd.nama_kategori, kd.jenis as jenis_dana FROM kas k LEFT JOIN kategori_dana kd ON k.kategori_dana_id = kd.id WHERE k.periode_id = ? ORDER BY k.tanggal DESC, k.id DESC");
+            $stmt = $db->prepare("SELECT k.*, kd.nama_kategori, kd.jenis as jenis_dana FROM keuangan__kas k LEFT JOIN keuangan__kategori_dana kd ON k.kategori_dana_id = kd.id WHERE k.periode_id = ? ORDER BY k.tanggal DESC, k.id DESC");
             $stmt->execute([$periode_id]);
             $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
             echo json_encode(['status' => 'success', 'data' => $data]);
@@ -83,14 +83,14 @@ try {
             if (empty($jenis) || empty($nominal)) throw new Exception('Data tidak lengkap');
             if ($jenis == 'pemasukan' && empty($kat_id)) throw new Exception('Pemasukan wajib memilih kategori dana');
             
-            $stmt = $db->prepare("INSERT INTO kas (jenis, nominal, keterangan, tanggal, kategori_dana_id, periode_id) VALUES (?, ?, ?, ?, ?, ?)");
+            $stmt = $db->prepare("INSERT INTO keuangan__kas (jenis, nominal, keterangan, tanggal, kategori_dana_id, periode_id) VALUES (?, ?, ?, ?, ?, ?)");
             $stmt->execute([$jenis, $nominal, $ket, $tgl, $kat_id, $periode_id]);
             echo json_encode(['status' => 'success', 'message' => 'Data kas berhasil disimpan']);
             break;
 
         case 'delete_kas':
             $id = $_POST['id'] ?? 0;
-            $stmt = $db->prepare("DELETE FROM kas WHERE id = ? AND periode_id = ?");
+            $stmt = $db->prepare("DELETE FROM keuangan__kas WHERE id = ? AND periode_id = ?");
             $stmt->execute([$id, $periode_id]);
             echo json_encode(['status' => 'success']);
             break;
@@ -115,7 +115,7 @@ try {
                 $inserted = 0;
                 $db->beginTransaction();
                 try {
-                    $stmt = $db->prepare("INSERT INTO kas (jenis, nominal, keterangan, tanggal, kategori_dana_id, periode_id) VALUES (?, ?, ?, ?, ?, ?)");
+                    $stmt = $db->prepare("INSERT INTO keuangan__kas (jenis, nominal, keterangan, tanggal, kategori_dana_id, periode_id) VALUES (?, ?, ?, ?, ?, ?)");
                     while (($data = fgetcsv($handle, 1000, ",")) !== FALSE) {
                         if (count($data) < 5) continue;
                         $tgl = trim($data[0]);
@@ -144,7 +144,7 @@ try {
 
         // --- UTANG PIUTANG ---
         case 'list_utang_piutang':
-            $stmt = $db->prepare("SELECT * FROM utang_piutang WHERE periode_id = ? ORDER BY tanggal DESC");
+            $stmt = $db->prepare("SELECT * FROM keuangan__utang_piutang WHERE periode_id = ? ORDER BY tanggal DESC");
             $stmt->execute([$periode_id]);
             $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
             echo json_encode(['status' => 'success', 'data' => $data]);
@@ -158,7 +158,7 @@ try {
             
             if (empty($jenis) || empty($nominal)) throw new Exception('Data tidak lengkap');
             
-            $stmt = $db->prepare("INSERT INTO utang_piutang (jenis, nominal, keterangan, tanggal, periode_id) VALUES (?, ?, ?, ?, ?)");
+            $stmt = $db->prepare("INSERT INTO keuangan__utang_piutang (jenis, nominal, keterangan, tanggal, periode_id) VALUES (?, ?, ?, ?, ?)");
             $stmt->execute([$jenis, $nominal, $ket, $tgl, $periode_id]);
             echo json_encode(['status' => 'success', 'message' => 'Data utang/piutang berhasil disimpan']);
             break;
@@ -166,20 +166,20 @@ try {
         case 'update_status_up':
             $id = $_POST['id'] ?? 0;
             $status = $_POST['status'] ?? 'belum_lunas';
-            $stmt = $db->prepare("UPDATE utang_piutang SET status = ? WHERE id = ?");
+            $stmt = $db->prepare("UPDATE keuangan__utang_piutang SET status = ? WHERE id = ?");
             $stmt->execute([$status, $id]);
             echo json_encode(['status' => 'success']);
             break;
 
         // --- INFO PERIODE (SALDO AWAL & CALK) ---
         case 'get_setup_data':
-            $stmt = $db->query("SELECT tahun, saldo_awal_kas FROM keuangan_periode ORDER BY tahun DESC");
+            $stmt = $db->query("SELECT tahun, saldo_awal_kas FROM keuangan__periode ORDER BY tahun DESC");
             $saldo = $stmt->fetchAll(PDO::FETCH_ASSOC);
             
-            $stmt2 = $db->query("SELECT DISTINCT tahun FROM catatan_laporan ORDER BY tahun DESC");
+            $stmt2 = $db->query("SELECT DISTINCT tahun FROM keuangan__catatan_laporan ORDER BY tahun DESC");
             $years = $stmt2->fetchAll(PDO::FETCH_COLUMN);
             
-            $stmt3 = $db->query("SELECT tahun, isi_catatan FROM catatan_laporan ORDER BY tahun DESC");
+            $stmt3 = $db->query("SELECT tahun, isi_catatan FROM keuangan__catatan_laporan ORDER BY tahun DESC");
             $list_calk = $stmt3->fetchAll(PDO::FETCH_ASSOC);
             
             echo json_encode([
@@ -195,7 +195,7 @@ try {
         case 'save_saldo_awal':
             $tahun = $_POST['tahun'] ?? date('Y');
             $saldo_awal = str_replace(['.', ','], '', $_POST['saldo'] ?? '0');
-            $stmt = $db->prepare("INSERT INTO keuangan_periode (tahun, saldo_awal_kas) VALUES (?, ?) ON DUPLICATE KEY UPDATE saldo_awal_kas = ?");
+            $stmt = $db->prepare("INSERT INTO keuangan__periode (tahun, saldo_awal_kas) VALUES (?, ?) ON DUPLICATE KEY UPDATE saldo_awal_kas = ?");
             $stmt->execute([$tahun, $saldo_awal, $saldo_awal]);
             echo json_encode(['status' => 'success', 'message' => 'Saldo awal tersimpan']);
             break;
@@ -203,7 +203,7 @@ try {
         case 'delete_saldo_awal':
             $tahun = $_POST['tahun'] ?? '';
             if ($tahun) {
-                $stmt = $db->prepare("DELETE FROM keuangan_periode WHERE tahun = ?");
+                $stmt = $db->prepare("DELETE FROM keuangan__periode WHERE tahun = ?");
                 $stmt->execute([$tahun]);
                 echo json_encode(['status' => 'success', 'message' => 'Saldo awal dihapus']);
             } else {
@@ -213,7 +213,7 @@ try {
 
         case 'get_calk':
             $tahun = $_POST['tahun'] ?? date('Y');
-            $stmt = $db->prepare("SELECT isi_catatan FROM catatan_laporan WHERE tahun = ?");
+            $stmt = $db->prepare("SELECT isi_catatan FROM keuangan__catatan_laporan WHERE tahun = ?");
             $stmt->execute([$tahun]);
             $calk = $stmt->fetchColumn() ?: '';
             echo json_encode(['status' => 'success', 'data' => ['calk' => $calk]]);
@@ -222,7 +222,7 @@ try {
         case 'save_calk':
             $tahun = $_POST['tahun'] ?? date('Y');
             $calk = $_POST['calk'] ?? '';
-            $stmt = $db->prepare("INSERT INTO catatan_laporan (tahun, isi_catatan) VALUES (?, ?) ON DUPLICATE KEY UPDATE isi_catatan = ?");
+            $stmt = $db->prepare("INSERT INTO keuangan__catatan_laporan (tahun, isi_catatan) VALUES (?, ?) ON DUPLICATE KEY UPDATE isi_catatan = ?");
             $stmt->execute([$tahun, $calk, $calk]);
             echo json_encode(['status' => 'success', 'message' => 'CaLK tersimpan']);
             break;
@@ -230,7 +230,7 @@ try {
         case 'delete_calk':
             $tahun = $_POST['tahun'] ?? '';
             if ($tahun) {
-                $stmt = $db->prepare("DELETE FROM catatan_laporan WHERE tahun = ?");
+                $stmt = $db->prepare("DELETE FROM keuangan__catatan_laporan WHERE tahun = ?");
                 $stmt->execute([$tahun]);
                 echo json_encode(['status' => 'success', 'message' => 'CaLK dihapus']);
             } else {
@@ -257,7 +257,7 @@ try {
 
             // 1. Saldo Awal Tahun 
             $filter_year = $_POST['filter_year'] ?? date('Y');
-            $stmt = $db->prepare("SELECT saldo_awal_kas FROM keuangan_periode WHERE tahun = ?");
+            $stmt = $db->prepare("SELECT saldo_awal_kas FROM keuangan__periode WHERE tahun = ?");
             $stmt->execute([$filter_year]);
             $saldo_awal_base = $stmt->fetchColumn() ?: 0;
             
@@ -266,11 +266,11 @@ try {
             if ($start_date && $end_date) {
                 // Gunakan filter_year untuk membatasi query tambahan hanya dari awal tahun yang sama hingga start_date
                 $year_start = $filter_year . "-01-01";
-                $stmtPrevIn = $db->prepare("SELECT SUM(nominal) FROM kas WHERE periode_id = ? AND jenis = 'pemasukan' AND tanggal >= ? AND tanggal < ?");
+                $stmtPrevIn = $db->prepare("SELECT SUM(nominal) FROM keuangan__kas WHERE periode_id = ? AND jenis = 'pemasukan' AND tanggal >= ? AND tanggal < ?");
                 $stmtPrevIn->execute([$periode_id, $year_start, $start_date]);
                 $prevIn = $stmtPrevIn->fetchColumn() ?: 0;
                 
-                $stmtPrevOut = $db->prepare("SELECT SUM(nominal) FROM kas WHERE periode_id = ? AND jenis = 'pengeluaran' AND tanggal >= ? AND tanggal < ?");
+                $stmtPrevOut = $db->prepare("SELECT SUM(nominal) FROM keuangan__kas WHERE periode_id = ? AND jenis = 'pengeluaran' AND tanggal >= ? AND tanggal < ?");
                 $stmtPrevOut->execute([$periode_id, $year_start, $start_date]);
                 $prevOut = $stmtPrevOut->fetchColumn() ?: 0;
                 
@@ -279,12 +279,12 @@ try {
             $saldo_awal = $saldo_awal_base + $saldo_awal_tambahan;
             
             // Ambil CaLK untuk tahun ini
-            $stmtCalk = $db->prepare("SELECT isi_catatan FROM catatan_laporan WHERE tahun = ?");
+            $stmtCalk = $db->prepare("SELECT isi_catatan FROM keuangan__catatan_laporan WHERE tahun = ?");
             $stmtCalk->execute([$filter_year]);
             $calk_content = $stmtCalk->fetchColumn() ?: '';
             
             // 2. Pemasukan (Total & Per Kategori)
-            $stmtIn = $db->prepare("SELECT kd.jenis, SUM(k.nominal) as total FROM kas k LEFT JOIN kategori_dana kd ON k.kategori_dana_id = kd.id WHERE k.periode_id = ? AND k.jenis = 'pemasukan' {$date_sql_k} GROUP BY kd.jenis");
+            $stmtIn = $db->prepare("SELECT kd.jenis, SUM(k.nominal) as total FROM keuangan__kas k LEFT JOIN keuangan__kategori_dana kd ON k.kategori_dana_id = kd.id WHERE k.periode_id = ? AND k.jenis = 'pemasukan' {$date_sql_k} GROUP BY kd.jenis");
             $stmtIn->execute($base_params);
             $in_data = $stmtIn->fetchAll(PDO::FETCH_ASSOC);
             $pemasukan_tanpa = 0;
@@ -296,16 +296,16 @@ try {
             $pemasukan_total = $pemasukan_tanpa + $pemasukan_dengan;
             
             // Pemasukan per kategori untuk rincian
-            $stmtInDet = $db->prepare("SELECT kd.nama_kategori, kd.jenis, SUM(k.nominal) as total FROM kas k LEFT JOIN kategori_dana kd ON k.kategori_dana_id = kd.id WHERE k.periode_id = ? AND k.jenis = 'pemasukan' {$date_sql_k} GROUP BY kd.id");
+            $stmtInDet = $db->prepare("SELECT kd.nama_kategori, kd.jenis, SUM(k.nominal) as total FROM keuangan__kas k LEFT JOIN keuangan__kategori_dana kd ON k.kategori_dana_id = kd.id WHERE k.periode_id = ? AND k.jenis = 'pemasukan' {$date_sql_k} GROUP BY kd.id");
             $stmtInDet->execute($base_params);
             $pemasukan_detail = $stmtInDet->fetchAll(PDO::FETCH_ASSOC);
 
             // 3. Pengeluaran
-            $stmtOut = $db->prepare("SELECT SUM(nominal) as total FROM kas WHERE periode_id = ? AND jenis = 'pengeluaran' {$date_sql}");
+            $stmtOut = $db->prepare("SELECT SUM(nominal) as total FROM keuangan__kas WHERE periode_id = ? AND jenis = 'pengeluaran' {$date_sql}");
             $stmtOut->execute($base_params);
             $pengeluaran_total = $stmtOut->fetchColumn() ?: 0;
             // Pengeluaran per item (disederhanakan untuk laporan)
-            $stmtOutDet = $db->prepare("SELECT keterangan, SUM(nominal) as total FROM kas WHERE periode_id = ? AND jenis = 'pengeluaran' {$date_sql} GROUP BY keterangan");
+            $stmtOutDet = $db->prepare("SELECT keterangan, SUM(nominal) as total FROM keuangan__kas WHERE periode_id = ? AND jenis = 'pengeluaran' {$date_sql} GROUP BY keterangan");
             $stmtOutDet->execute($base_params);
             $pengeluaran_detail = $stmtOutDet->fetchAll(PDO::FETCH_ASSOC);
 
@@ -313,7 +313,7 @@ try {
             $saldo_akhir = $saldo_awal + $pemasukan_total - $pengeluaran_total;
             
             // 5. Utang & Piutang
-            $stmtUP = $db->prepare("SELECT jenis, SUM(nominal) as total FROM utang_piutang WHERE periode_id = ? AND status = 'belum_lunas' {$date_sql} GROUP BY jenis");
+            $stmtUP = $db->prepare("SELECT jenis, SUM(nominal) as total FROM keuangan__utang_piutang WHERE periode_id = ? AND status = 'belum_lunas' {$date_sql} GROUP BY jenis");
             $stmtUP->execute($base_params);
             $up_data = $stmtUP->fetchAll(PDO::FETCH_ASSOC);
             $utang = 0;
@@ -325,7 +325,7 @@ try {
             
             // 6. Aset Tetap
             // Anggap semua aset dibeli dari periode berjalan atau sebelumnya (tidak filter by periode_id karena aset bertahan lama).
-            $stmtAset = $db->query("SELECT SUM(harga) as total FROM aset");
+            $stmtAset = $db->query("SELECT SUM(harga) as total FROM aset__master");
             $aset_tetap = $stmtAset->fetchColumn() ?: 0;
 
             // Perhitungan Laporan Posisi Keuangan (Neraca)

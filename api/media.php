@@ -1,6 +1,7 @@
 <?php
 // API for Media Upload and Media Library
 $action = $_GET['action'] ?? $urlParts[2] ?? '';
+if (empty($action) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') { $action = 'list'; }
 $db = Database::getInstance();
 
 $uploadDir = __DIR__ . '/../public/uploads/';
@@ -46,7 +47,7 @@ if ($action === 'upload') {
     $targetPath = $uploadDir . $newFileName;
 
     if (move_uploaded_file($file['tmp_name'], $targetPath)) {
-        $fileUrl = '/attaqwa/public/uploads/' . $newFileName;
+        $fileUrl = (defined('BASE_URL') ? BASE_URL : '') . '/public/uploads/' . $newFileName;
         echo json_encode([
             'status' => 'success',
             'message' => 'File media berhasil diunggah',
@@ -70,7 +71,7 @@ if ($action === 'list') {
                 if (in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'])) {
                     $files[] = [
                         'name' => $f,
-                        'url' => '/attaqwa/public/uploads/' . $f,
+                        'url' => (defined('BASE_URL') ? BASE_URL : '') . '/public/uploads/' . $f,
                         'size' => filesize($uploadDir . $f),
                         'mtime' => filemtime($uploadDir . $f)
                     ];

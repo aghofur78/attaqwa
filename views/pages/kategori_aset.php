@@ -119,7 +119,7 @@
             initDataTable() {
                 kategoriTable = $('#kategoriTable').DataTable({
                     ajax: {
-                        url: '/attaqwa/api/kategori_aset/list',
+                        url: (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/kategori_aset/list',
                         dataSrc: 'data'
                     },
                     columns: [
@@ -144,7 +144,6 @@
                             }
                         }
                     ],
-                    language: { url: '/attaqwa/public/js/i18n/id.json' },
                     drawCallback: function() { lucide.createIcons(); }
                 });
             },

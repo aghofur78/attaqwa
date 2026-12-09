@@ -54,7 +54,7 @@
                             </td>
                             <td class="px-6 py-4">
                                 <template x-if="item.file_lampiran">
-                                    <a :href="'/attaqwa/public/uploads/surat/' + item.file_lampiran" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-brand-50 text-brand-700 text-xs font-medium hover:bg-brand-100 transition-colors">
+                                    <a :href="(defined('BASE_URL') ? BASE_URL : '') . '/public/uploads/surat/' + item.file_lampiran" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-brand-50 text-brand-700 text-xs font-medium hover:bg-brand-100 transition-colors">
                                         <i data-lucide="paperclip" class="w-3 h-3"></i> Lihat
                                     </a>
                                 </template>
@@ -207,7 +207,6 @@ document.addEventListener('alpine:init', () => {
                 this.dataTable = $('#suratMasukTable').DataTable({
                     responsive: true,
                     pageLength: 10,
-                    language: { url: '/attaqwa/public/js/i18n/id.json' },
                     initComplete: () => {
                         this.loading = false;
                         lucide.createIcons();
@@ -254,7 +253,7 @@ document.addEventListener('alpine:init', () => {
                     formData.append('file_lampiran', this.formFile);
                 }
 
-                const response = await fetch('/attaqwa/api/persuratan/save_masuk', {
+                const response = await fetch((typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/persuratan/save_masuk', {
                     method: 'POST',
                     body: formData
                 });

@@ -1,6 +1,7 @@
 <?php
 // API for Organ Yayasan (Pembina, Pengurus, Pengawas)
 $action = $_GET['action'] ?? $urlParts[2] ?? '';
+if (empty($action) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') { $action = 'list'; }
 
 $db = Database::getInstance();
 
@@ -11,7 +12,7 @@ if ($action === 'list') {
         exit;
     }
 
-    $stmt = $db->prepare("SELECT * FROM organ_yayasan WHERE tipe = ? ORDER BY id DESC");
+    $stmt = $db->prepare("SELECT * FROM kelola__organ WHERE tipe = ? ORDER BY id DESC");
     $stmt->execute([$tipe]);
     $data = $stmt->fetchAll();
 
@@ -31,7 +32,7 @@ if ($action === 'list') {
 
 if ($action === 'get') {
     $id = $_GET['id'] ?? 0;
-    $stmt = $db->prepare("SELECT * FROM organ_yayasan WHERE id = ?");
+    $stmt = $db->prepare("SELECT * FROM kelola__organ WHERE id = ?");
     $stmt->execute([$id]);
     $data = $stmt->fetch();
     
@@ -77,12 +78,12 @@ if ($action === 'save') {
     try {
         if ($id) {
             // Update
-            $stmt = $db->prepare("UPDATE organ_yayasan SET nama = ?, jabatan = ?, kontak = ? WHERE id = ?");
+            $stmt = $db->prepare("UPDATE kelola__organ SET nama = ?, jabatan = ?, kontak = ? WHERE id = ?");
             $stmt->execute([$nama, $jabatan, $kontak, $id]);
             $msg = "Data berhasil diperbarui";
         } else {
             // Insert
-            $stmt = $db->prepare("INSERT INTO organ_yayasan (nama, jabatan, kontak, tipe) VALUES (?, ?, ?, ?)");
+            $stmt = $db->prepare("INSERT INTO kelola__organ (nama, jabatan, kontak, tipe) VALUES (?, ?, ?, ?)");
             $stmt->execute([$nama, $jabatan, $kontak, $tipe]);
             $msg = "Data berhasil ditambahkan";
         }
@@ -99,7 +100,7 @@ if ($action === 'delete') {
     $id = $payload['id'] ?? 0;
     
     try {
-        $stmt = $db->prepare("DELETE FROM organ_yayasan WHERE id = ?");
+        $stmt = $db->prepare("DELETE FROM kelola__organ WHERE id = ?");
         $stmt->execute([$id]);
         echo json_encode(['status' => 'success', 'message' => 'Data berhasil dihapus']);
     } catch (Exception $e) {

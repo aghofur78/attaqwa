@@ -14,27 +14,27 @@ try {
     print_r($list1);
 
     echo "\n=== 2. VERIFIKASI SUSUNAN PANITIA & JAMAAH ===\n";
-    $stmt2 = $db->query("SELECT ps.*, u.full_name FROM panitia_susunan ps JOIN users u ON ps.user_id = u.id");
+    $stmt2 = $db->query("SELECT ps.*, u.full_name FROM kepanitiaan__susunan ps JOIN users u ON ps.user_id = u.id");
     $list2 = $stmt2->fetchAll();
     print_r($list2);
 
     echo "\n=== 3. VERIFIKASI KEUANGAN & PETTY CASH ===\n";
-    $stmt3 = $db->query("SELECT * FROM panitia_keuangan");
+    $stmt3 = $db->query("SELECT * FROM kepanitiaan__keuangan");
     $list3 = $stmt3->fetchAll();
     print_r($list3);
 
     echo "\n=== 4. TEST AUTO GENERATE BERITA RAPAT ===\n";
-    $rapat = $db->query("SELECT id FROM panitia_rapat LIMIT 1")->fetch();
+    $rapat = $db->query("SELECT id FROM kepanitiaan__rapat LIMIT 1")->fetch();
     if ($rapat) {
         $rapatId = $rapat['id'];
         $stmtBerita = $db->prepare("INSERT INTO berita (judul, konten, kategori_id, penulis_id, status) VALUES (?, ?, 1, 1, 'publish')");
         $stmtBerita->execute(["Test Auto-Generate Berita Rapat #" . $rapatId, "<p>Berita hasil notulensi rapat</p>"]);
         $beritaId = $db->lastInsertId();
-        $db->prepare("UPDATE panitia_rapat SET berita_id = ? WHERE id = ?")->execute([$beritaId, $rapatId]);
+        $db->prepare("UPDATE kepanitiaan__rapat SET berita_id = ? WHERE id = ?")->execute([$beritaId, $rapatId]);
         echo "Auto Generate Berita Rapat Success! Berita ID: " . $beritaId . "\n";
     }
 
-    echo "\nSemua pengujian database & fungsi kepanitiaan ad hoc BERHASIL!\n";
+    echo "\nSemua pengujian database & fungsi kepanitiaan ad hoc (Double Underscore Hierarchy) BERHASIL!\n";
 } catch (Exception $e) {
     echo "Error: " . $e->getMessage() . "\n";
 }

@@ -1,6 +1,7 @@
 <?php
 // API for Setting Global Filter
 $action = $_GET['action'] ?? $urlParts[2] ?? '';
+if (empty($action) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') { $action = 'list'; }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405); exit;
@@ -12,7 +13,7 @@ $tahun = $input['tahun'] ?? null;
 
 if ($periode_id) {
     $db = Database::getInstance();
-    $stmt = $db->prepare("SELECT * FROM periode_kepengurusan WHERE id = ?");
+    $stmt = $db->prepare("SELECT * FROM kelola__periode WHERE id = ?");
     $stmt->execute([$periode_id]);
     $p = $stmt->fetch();
     

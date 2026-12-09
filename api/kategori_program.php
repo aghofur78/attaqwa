@@ -1,5 +1,6 @@
 <?php
 $action = $_GET['action'] ?? $urlParts[2] ?? '';
+if (empty($action) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') { $action = 'list'; }
 $db = Database::getInstance();
 $payload = json_decode(file_get_contents('php://input'), true) ?? [];
 
@@ -8,7 +9,7 @@ if ($action === 'list') {
         http_response_code(405); exit;
     }
     
-    $stmt = $db->query("SELECT * FROM kategori_program ORDER BY id ASC");
+    $stmt = $db->query("SELECT * FROM program__kategori ORDER BY id ASC");
     $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
     echo json_encode(['data' => $data]);
@@ -21,7 +22,7 @@ if ($action === 'get') {
     }
     
     $id = intval($_GET['id'] ?? 0);
-    $stmt = $db->prepare("SELECT * FROM kategori_program WHERE id = ?");
+    $stmt = $db->prepare("SELECT * FROM program__kategori WHERE id = ?");
     $stmt->execute([$id]);
     $data = $stmt->fetch(PDO::FETCH_ASSOC);
     
@@ -50,10 +51,10 @@ if ($action === 'save') {
     }
     
     if ($id > 0) {
-        $stmt = $db->prepare("UPDATE kategori_program SET nama_kategori = ?, keterangan = ? WHERE id = ?");
+        $stmt = $db->prepare("UPDATE program__kategori SET nama_kategori = ?, keterangan = ? WHERE id = ?");
         $stmt->execute([$nama_kategori, $keterangan, $id]);
     } else {
-        $stmt = $db->prepare("INSERT INTO kategori_program (nama_kategori, keterangan) VALUES (?, ?)");
+        $stmt = $db->prepare("INSERT INTO program__kategori (nama_kategori, keterangan) VALUES (?, ?)");
         $stmt->execute([$nama_kategori, $keterangan]);
     }
     
@@ -70,7 +71,7 @@ if ($action === 'delete') {
     
     if ($id > 0) {
         try {
-            $stmt = $db->prepare("DELETE FROM kategori_program WHERE id = ?");
+            $stmt = $db->prepare("DELETE FROM program__kategori WHERE id = ?");
             $stmt->execute([$id]);
             echo json_encode(['status' => 'success', 'message' => 'Data berhasil dihapus']);
         } catch (PDOException $e) {

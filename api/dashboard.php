@@ -26,26 +26,26 @@ try {
     $whereAndSql = count($where) > 0 ? "AND " . implode(" AND ", $where) : "";
 
     // 1. Kas & Pengeluaran
-    $stmt = $db->query("SELECT SUM(nominal) as total FROM kas WHERE jenis = 'pemasukan'");
+    $stmt = $db->query("SELECT SUM(nominal) as total FROM keuangan__kas WHERE jenis = 'pemasukan'");
     $total_kas = $stmt->fetch()['total'] ?? 0;
     
-    $stmt = $db->query("SELECT SUM(nominal) as total FROM kas WHERE jenis = 'pengeluaran'");
+    $stmt = $db->query("SELECT SUM(nominal) as total FROM keuangan__kas WHERE jenis = 'pengeluaran'");
     $total_pengeluaran = $stmt->fetch()['total'] ?? 0;
     
     $saldo_akhir = $total_kas - $total_pengeluaran;
 
     // 2. Program Stats
-    $stmt = $db->prepare("SELECT COUNT(*) as total, SUM(anggaran) as total_anggaran FROM program $whereSql");
+    $stmt = $db->prepare("SELECT COUNT(*) as total, SUM(anggaran) as total_anggaran FROM program__master $whereSql");
     $stmt->execute($params);
     $program_stats = $stmt->fetch();
     $total_program = $program_stats['total'] ?? 0;
     $total_anggaran = $program_stats['total_anggaran'] ?? 0;
 
-    $stmt = $db->prepare("SELECT COUNT(*) as total FROM program WHERE status = 'berjalan' $whereAndSql");
+    $stmt = $db->prepare("SELECT COUNT(*) as total FROM program__master WHERE status = 'berjalan' $whereAndSql");
     $stmt->execute($params);
     $program_berjalan = $stmt->fetch()['total'] ?? 0;
     
-    $stmt = $db->prepare("SELECT COUNT(*) as total FROM program WHERE status = 'selesai' $whereAndSql");
+    $stmt = $db->prepare("SELECT COUNT(*) as total FROM program__master WHERE status = 'selesai' $whereAndSql");
     $stmt->execute($params);
     $program_selesai = $stmt->fetch()['total'] ?? 0;
 
@@ -60,8 +60,8 @@ try {
             SUM(CASE WHEN p.status = 'berjalan' THEN 1 ELSE 0 END) as jml_berjalan,
             SUM(CASE WHEN p.status = 'rencana' THEN 1 ELSE 0 END) as jml_rencana,
             COUNT(p.id) as total_program
-        FROM kategori_program kp
-        LEFT JOIN program p ON p.kategori_id = kp.id 
+        FROM program__kategori kp
+        LEFT JOIN program__master p ON p.kategori_id = kp.id 
         $whereSqlP 
         GROUP BY kp.id, kp.nama_kategori 
         ORDER BY total_program DESC, kp.nama_kategori ASC
@@ -72,8 +72,8 @@ try {
     // 4. Latest Programs (Berjalan & Rencana)
     $stmt = $db->prepare("
         SELECT p.id, p.nama_program, kp.nama_kategori as kategori, p.status 
-        FROM program p 
-        LEFT JOIN kategori_program kp ON p.kategori_id = kp.id 
+        FROM program__master p 
+        LEFT JOIN program__kategori kp ON p.kategori_id = kp.id 
         WHERE p.status IN ('berjalan', 'rencana') 
         ORDER BY p.created_at DESC 
         LIMIT 5

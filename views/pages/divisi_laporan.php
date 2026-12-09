@@ -188,7 +188,7 @@ file_laporan: '',
                 let self = this;
                 dtTable = $('#dataTable').DataTable({
                     ajax: {
-                        url: '/attaqwa/api/pengurus?type=divisi_laporan&action=list',
+                        url: (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/pengurus?type=divisi_laporan&action=list',
                         dataSrc: function(json) {
                             self.extractDivisi(json.data);
                             return json.data;
@@ -200,7 +200,7 @@ file_laporan: '',
 { data: 'tanggal', render: (data) => window.DateFormatter ? window.DateFormatter.masehi(data) : data },
 { data: 'judul_program' },
 { data: 'deskripsi' },
-{ data: 'file_laporan', render: (data) => data ? `<a href='/attaqwa/${data}' target='_blank' class='inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-50 text-brand-700 hover:bg-brand-100 rounded-lg text-xs font-semibold transition-colors'><i data-lucide='file-text' class='w-3.5 h-3.5'></i> Buka Laporan</a>` : '-' },
+{ data: 'file_laporan', render: (data) => data ? `<a href='<?= BASE_URL ?>/${data}' target='_blank' class='inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-50 text-brand-700 hover:bg-brand-100 rounded-lg text-xs font-semibold transition-colors'><i data-lucide='file-text' class='w-3.5 h-3.5'></i> Buka Laporan</a>` : '-' },
 { 
         data: 'id', 
         render: (data, type, row) => `
@@ -298,7 +298,7 @@ file_laporan: '',
                     });
 
                     // Using fetch directly since api.js might send application/json by default
-                    const response = await fetch('/attaqwa/api/pengurus?type=divisi_laporan&action=save', {
+                    const response = await fetch((typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/pengurus?type=divisi_laporan&action=save', {
                         method: 'POST',
                         body: formPayload
                     });

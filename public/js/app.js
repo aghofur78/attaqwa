@@ -24,7 +24,19 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Configure jQuery DataTables defaults globally for 100% full-width layout
+    initDataTablesGlobals();
+});
+
+// Configure DataTables defaults immediately if loaded
+function initDataTablesGlobals() {
     if (window.jQuery && $.fn && $.fn.dataTable) {
+        // Prevent modal alerts or browser popups on DataTables errors
+        $.fn.dataTable.ext.errMode = 'none';
+
+        $(document).off('error.dt').on('error.dt', function(e, settings, techNote, message) {
+            console.warn('DataTables error (suppressed):', message);
+        });
+
         const idLanguage = {
             emptyTable: "Tidak ada data yang tersedia pada tabel ini",
             info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ entri",
@@ -55,11 +67,13 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         // Auto recalculate DataTable column widths on window resize
-        $(window).on('resize', function() {
+        $(window).off('resize.dtGlobal').on('resize.dtGlobal', function() {
             $.fn.dataTable.tables({ visible: true, api: true }).columns.adjust();
         });
     }
-});
+}
+initDataTablesGlobals();
+
 
 window.DateFormatter = {
     hijri: function(dateStr) {

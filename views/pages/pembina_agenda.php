@@ -141,7 +141,7 @@ status: 'Terjadwal',
                 if (dtTable) dtTable.destroy();
                 dtTable = $('#dataTable').DataTable({
                     ajax: {
-                        url: '/attaqwa/api/pengurus?type=pembina_agenda&action=list',
+                        url: (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/pengurus?type=pembina_agenda&action=list',
                         dataSrc: 'data'
                     },
                     createdRow: function(row, data) {
@@ -170,7 +170,6 @@ status: 'Terjadwal',
             </div>
         `
     }                    ],
-                    language: { url: '/attaqwa/public/js/i18n/id.json' },
                     drawCallback: function() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
                 });
             },
@@ -257,7 +256,7 @@ status: 'Terjadwal',
                     });
 
                     // Using fetch directly since api.js might send application/json by default
-                    const response = await fetch('/attaqwa/api/pengurus?type=pembina_agenda&action=save', {
+                    const response = await fetch((typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/pengurus?type=pembina_agenda&action=save', {
                         method: 'POST',
                         body: formPayload
                     });

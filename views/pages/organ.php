@@ -118,7 +118,7 @@ document.addEventListener('alpine:init', () => {
         initDataTable() {
             this.dataTable = $('#organTable').DataTable({
                 ajax: {
-                    url: '/attaqwa/api/organ/list?tipe=' + this.tipe,
+                    url: (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/organ/list?tipe=' + this.tipe,
                     dataSrc: 'data'
                 },
                 columns: [
@@ -146,9 +146,6 @@ document.addEventListener('alpine:init', () => {
                 },
                 initComplete: () => {
                     this.loading = false;
-                },
-                language: {
-                    url: '/attaqwa/public/js/i18n/id.json'
                 }
             });
         },

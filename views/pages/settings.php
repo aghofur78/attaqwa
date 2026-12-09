@@ -39,7 +39,7 @@
                         class="border rounded-t-lg px-4 py-3 font-medium text-sm transition-all flex items-center gap-2">
                     <i data-lucide="key" class="w-4 h-4"></i> Google OAuth SSO
                 </button>
-                <a href="/attaqwa/statistik_akses" 
+                <a href="<?= BASE_URL ?>/statistik_akses" 
                    class="border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/80 text-emerald-800 rounded-t-lg px-4 py-3 font-bold text-sm transition-all flex items-center gap-2 ml-auto">
                     <i data-lucide="activity" class="w-4 h-4 text-emerald-600"></i>
                     <span>Statistik Akses & Sesi Online</span>
@@ -346,7 +346,7 @@ document.addEventListener('alpine:init', () => {
                     formData.append('logo_file', fileInput.files[0]);
                 }
 
-                const response = await fetch('/attaqwa/api/settings/save', {
+                const response = await fetch((typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/settings/save', {
                     method: 'POST',
                     body: formData
                 });

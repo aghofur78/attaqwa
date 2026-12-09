@@ -6,7 +6,7 @@
             <p class="text-gray-500 text-sm mt-1">Kelola arsip surat yang diterbitkan oleh yayasan.</p>
         </div>
         <div class="flex gap-2">
-            <a href="/attaqwa/pembuatan_surat" class="bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 px-4 py-2.5 rounded-lg flex items-center gap-2 text-sm font-medium transition-colors shadow-sm">
+            <a href="<?= BASE_URL ?>/pembuatan_surat" class="bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 px-4 py-2.5 rounded-lg flex items-center gap-2 text-sm font-medium transition-colors shadow-sm">
                 <i data-lucide="printer" class="w-4 h-4"></i> Buat & Cetak Surat
             </a>
             <?php if(in_array($_SESSION['role'] ?? '', ['superadmin', 'admin'])): ?>
@@ -59,7 +59,7 @@
                             <td class="px-6 py-4" x-text="item.tanggal_surat"></td>
                             <td class="px-6 py-4">
                                 <template x-if="item.file_lampiran">
-                                    <a :href="'/attaqwa/public/uploads/surat/' + item.file_lampiran" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-brand-50 text-brand-700 text-xs font-medium hover:bg-brand-100 transition-colors">
+                                    <a :href="(defined('BASE_URL') ? BASE_URL : '') . '/public/uploads/surat/' + item.file_lampiran" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-brand-50 text-brand-700 text-xs font-medium hover:bg-brand-100 transition-colors">
                                         <i data-lucide="paperclip" class="w-3 h-3"></i> File
                                     </a>
                                 </template>
@@ -253,7 +253,6 @@ document.addEventListener('alpine:init', () => {
                 this.dataTable = $('#suratKeluarTable').DataTable({
                     responsive: true,
                     pageLength: 10,
-                    language: { url: '/attaqwa/public/js/i18n/id.json' },
                     initComplete: () => {
                         this.loading = false;
                         lucide.createIcons();
@@ -305,7 +304,7 @@ document.addEventListener('alpine:init', () => {
                     formData.append('file_lampiran', this.formFile);
                 }
 
-                const response = await fetch('/attaqwa/api/persuratan/save_keluar', {
+                const response = await fetch((typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/persuratan/save_keluar', {
                     method: 'POST',
                     body: formData
                 });

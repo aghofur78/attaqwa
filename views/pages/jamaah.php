@@ -29,7 +29,7 @@ if ($filterRw !== '') {
 $whereSql = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
 
 // Count Total Filtered Records
-$stmtCount = $db->prepare("SELECT COUNT(*) FROM users $whereSql");
+$stmtCount = $db->prepare("SELECT COUNT(*) FROM kelola__users $whereSql");
 $stmtCount->execute($params);
 $totalMatching = intval($stmtCount->fetchColumn());
 
@@ -49,7 +49,7 @@ if ($limit > 0) {
 // Sort by role rank: 1. Pembina, 2. Pengawas, 3. Ketua, 4. Sekretaris, 5. Bendahara, 6. Divisi, 7. Anggota
 $stmt = $db->prepare("
     SELECT id, username, full_name, role, gender, rt, rw, phone_number, nik, socio_economic_status, mustahik_category, avatar_url, profession
-    FROM users $whereSql 
+    FROM kelola__users $whereSql 
     ORDER BY FIELD(LOWER(role), 'pembina', 'pengawas', 'ketua', 'sekretaris', 'bendahara', 'divisi', 'anggota') ASC, 
              full_name ASC, 
              username ASC
@@ -59,14 +59,14 @@ $stmt->execute($params);
 $jamaahList = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Get distinct RT and RW for filter dropdowns
-$rtList = $db->query("SELECT DISTINCT rt FROM users WHERE (LOWER(role) IS NULL OR LOWER(role) NOT IN ('admin', 'superadmin')) AND rt IS NOT NULL AND rt != '' ORDER BY CAST(rt AS UNSIGNED) ASC, rt ASC")->fetchAll(PDO::FETCH_COLUMN);
-$rwList = $db->query("SELECT DISTINCT rw FROM users WHERE (LOWER(role) IS NULL OR LOWER(role) NOT IN ('admin', 'superadmin')) AND rw IS NOT NULL AND rw != '' ORDER BY CAST(rw AS UNSIGNED) ASC, rw ASC")->fetchAll(PDO::FETCH_COLUMN);
+$rtList = $db->query("SELECT DISTINCT rt FROM kelola__users WHERE (LOWER(role) IS NULL OR LOWER(role) NOT IN ('admin', 'superadmin')) AND rt IS NOT NULL AND rt != '' ORDER BY CAST(rt AS UNSIGNED) ASC, rt ASC")->fetchAll(PDO::FETCH_COLUMN);
+$rwList = $db->query("SELECT DISTINCT rw FROM kelola__users WHERE (LOWER(role) IS NULL OR LOWER(role) NOT IN ('admin', 'superadmin')) AND rw IS NOT NULL AND rw != '' ORDER BY CAST(rw AS UNSIGNED) ASC, rw ASC")->fetchAll(PDO::FETCH_COLUMN);
 
 // Global Stats Summary
-$totalJamaah = $db->query("SELECT COUNT(*) FROM users WHERE (LOWER(role) IS NULL OR LOWER(role) NOT IN ('admin', 'superadmin'))")->fetchColumn();
-$totalPria = $db->query("SELECT COUNT(*) FROM users WHERE (LOWER(role) IS NULL OR LOWER(role) NOT IN ('admin', 'superadmin')) AND LOWER(gender) = 'laki-laki'")->fetchColumn();
-$totalWanita = $db->query("SELECT COUNT(*) FROM users WHERE (LOWER(role) IS NULL OR LOWER(role) NOT IN ('admin', 'superadmin')) AND LOWER(gender) = 'perempuan'")->fetchColumn();
-$totalMustahik = $db->query("SELECT COUNT(*) FROM users WHERE (LOWER(role) IS NULL OR LOWER(role) NOT IN ('admin', 'superadmin')) AND socio_economic_status = 'Mustahik'")->fetchColumn();
+$totalJamaah = $db->query("SELECT COUNT(*) FROM kelola__users WHERE (LOWER(role) IS NULL OR LOWER(role) NOT IN ('admin', 'superadmin'))")->fetchColumn();
+$totalPria = $db->query("SELECT COUNT(*) FROM kelola__users WHERE (LOWER(role) IS NULL OR LOWER(role) NOT IN ('admin', 'superadmin')) AND LOWER(gender) = 'laki-laki'")->fetchColumn();
+$totalWanita = $db->query("SELECT COUNT(*) FROM kelola__users WHERE (LOWER(role) IS NULL OR LOWER(role) NOT IN ('admin', 'superadmin')) AND LOWER(gender) = 'perempuan'")->fetchColumn();
+$totalMustahik = $db->query("SELECT COUNT(*) FROM kelola__users WHERE (LOWER(role) IS NULL OR LOWER(role) NOT IN ('admin', 'superadmin')) AND socio_economic_status = 'Mustahik'")->fetchColumn();
 $totalMuzakki = $totalJamaah - $totalMustahik;
 
 // Fetch RT Statistics summary
@@ -75,7 +75,7 @@ $rtStats = $db->query("
            COUNT(*) as total, 
            SUM(CASE WHEN LOWER(gender) = 'laki-laki' THEN 1 ELSE 0 END) as total_pria,
            SUM(CASE WHEN LOWER(gender) = 'perempuan' THEN 1 ELSE 0 END) as total_wanita
-    FROM users 
+    FROM kelola__users 
     WHERE (LOWER(role) IS NULL OR LOWER(role) NOT IN ('admin', 'superadmin'))
       AND rt IS NOT NULL AND rt != ''
     GROUP BY rt 
@@ -251,7 +251,7 @@ foreach ($sortedRtStats as $rankIdx => $statItem) {
                     $paletteIdx = min($rank, count($brightPalettes) - 1);
                     $style = $brightPalettes[$paletteIdx];
                 ?>
-                    <a href="/attaqwa/jamaah?rt=<?= urlencode($stat['rt']) ?>&limit=<?= $limit ?>" 
+                    <a href="<?= BASE_URL ?>/jamaah?rt=<?= urlencode($stat['rt']) ?>&limit=<?= $limit ?>" 
                        class="p-3.5 rounded-2xl border transition-all flex flex-col justify-between group <?= $style['card'] ?> <?= $filterRt === $stat['rt'] ? 'ring-2 ring-brand-500 border-brand-500' : '' ?>">
                         <div class="flex items-center justify-between">
                             <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border <?= $style['badge'] ?>">RT <?= Security::escape($stat['rt']) ?></span>
@@ -275,7 +275,7 @@ foreach ($sortedRtStats as $rankIdx => $statItem) {
 
         <!-- Filter & Search Controls Container -->
         <div class="bg-white p-6 rounded-2xl shadow-xs border border-gray-100 space-y-4" data-aos="fade-up">
-            <form method="GET" action="/attaqwa/jamaah" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <form method="GET" action="<?= BASE_URL ?>/jamaah" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 <div class="lg:col-span-2">
                     <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">Cari Nama Jamaah / Username</label>
                     <div class="relative">
@@ -320,7 +320,7 @@ foreach ($sortedRtStats as $rankIdx => $statItem) {
                         <span>Terapkan</span>
                     </button>
                     <?php if ($search || $filterRt || $filterRw || $limit !== 20): ?>
-                        <a href="/attaqwa/jamaah" class="bg-gray-100 hover:bg-gray-200 text-gray-600 font-semibold py-2 px-3 rounded-xl text-sm transition-colors flex items-center justify-center" title="Reset Filter">
+                        <a href="<?= BASE_URL ?>/jamaah" class="bg-gray-100 hover:bg-gray-200 text-gray-600 font-semibold py-2 px-3 rounded-xl text-sm transition-colors flex items-center justify-center" title="Reset Filter">
                             <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                         </a>
                     <?php endif; ?>
@@ -435,7 +435,7 @@ foreach ($sortedRtStats as $rankIdx => $statItem) {
                             <!-- Previous Page Button -->
                             <?php if ($page > 1): ?>
                                 <?php $queryParams['page'] = $page - 1; ?>
-                                <a href="/attaqwa/jamaah?<?= http_build_query($queryParams) ?>" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-gray-700 font-bold transition-colors">
+                                <a href="<?= BASE_URL ?>/jamaah?<?= http_build_query($queryParams) ?>" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-gray-700 font-bold transition-colors">
                                     &laquo; Prev
                                 </a>
                             <?php else: ?>
@@ -448,7 +448,7 @@ foreach ($sortedRtStats as $rankIdx => $statItem) {
                             <?php for ($p = 1; $p <= $totalPages; $p++): ?>
                                 <?php if ($p == 1 || $p == $totalPages || ($p >= $page - 2 && $p <= $page + 2)): ?>
                                     <?php $queryParams['page'] = $p; ?>
-                                    <a href="/attaqwa/jamaah?<?= http_build_query($queryParams) ?>" class="px-3 py-1.5 rounded-lg border font-bold transition-colors <?= $p == $page ? 'bg-brand-600 text-white border-brand-600 shadow-xs' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100' ?>">
+                                    <a href="<?= BASE_URL ?>/jamaah?<?= http_build_query($queryParams) ?>" class="px-3 py-1.5 rounded-lg border font-bold transition-colors <?= $p == $page ? 'bg-brand-600 text-white border-brand-600 shadow-xs' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100' ?>">
                                         <?= $p ?>
                                     </a>
                                 <?php elseif ($p == 2 || $p == $totalPages - 1): ?>
@@ -459,7 +459,7 @@ foreach ($sortedRtStats as $rankIdx => $statItem) {
                             <!-- Next Page Button -->
                             <?php if ($page < $totalPages): ?>
                                 <?php $queryParams['page'] = $page + 1; ?>
-                                <a href="/attaqwa/jamaah?<?= http_build_query($queryParams) ?>" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-gray-700 font-bold transition-colors">
+                                <a href="<?= BASE_URL ?>/jamaah?<?= http_build_query($queryParams) ?>" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-gray-700 font-bold transition-colors">
                                     Next &raquo;
                                 </a>
                             <?php else: ?>

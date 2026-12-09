@@ -1,6 +1,6 @@
 <?php
 $db = Database::getInstance();
-$kategoriStmt = $db->query("SELECT * FROM kategori_aset ORDER BY id ASC");
+$kategoriStmt = $db->query("SELECT * FROM aset__kategori ORDER BY id ASC");
 $kategoriData = $kategoriStmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
 <div class="space-y-6" x-data="asetData()" x-init="initData()">
@@ -9,10 +9,17 @@ $kategoriData = $kategoriStmt->fetchAll(PDO::FETCH_ASSOC);
         <h2 class="text-2xl font-bold text-gray-800">Daftar Aset</h2>
         <p class="text-gray-600 text-sm mt-1">Kelola data inventaris dan aset yayasan.</p>
     </div>
-    <button @click="openModal()" class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 shadow-sm">
-        <i data-lucide="plus" class="w-4 h-4"></i>
-        Tambah Aset
-    </button>
+    <div class="flex gap-2">
+        <?php if(Security::hasPermission('kategori_aset', 'view')): ?>
+        <a href="<?= BASE_URL ?>/kategori_aset" class="bg-white border border-gray-200 hover:border-brand-300 hover:bg-brand-50 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors shadow-sm">
+            <i data-lucide="tags" class="w-4 h-4 text-brand-500"></i> Kelola Kategori
+        </a>
+        <?php endif; ?>
+        <button @click="openModal()" class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            Tambah Aset
+        </button>
+    </div>
 </div>
 
 <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden" data-aos="fade-up" data-aos-delay="100">
@@ -165,7 +172,7 @@ $kategoriData = $kategoriStmt->fetchAll(PDO::FETCH_ASSOC);
             initDataTable() {
                 asetTable = $('#asetTable').DataTable({
                     ajax: {
-                        url: '/attaqwa/api/aset/list',
+                        url: (typeof window.BASE_URL !== "undefined" ? window.BASE_URL : "") + '/api/aset/list',
                         dataSrc: 'data'
                     },
                     columns: [
@@ -206,7 +213,6 @@ $kategoriData = $kategoriStmt->fetchAll(PDO::FETCH_ASSOC);
                             }
                         }
                     ],
-                    language: { url: '/attaqwa/public/js/i18n/id.json' },
                     drawCallback: function() { lucide.createIcons(); }
                 });
             },
